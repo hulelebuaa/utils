@@ -155,10 +155,11 @@ var JSBI = typeof module === 'object' && module.exports ? require('../public/ven
   }
   function parseFloatValue(input) {
     var t = String(input).trim();
+    if (/^[+-]?(?:pi|π)$/i.test(t)) return t[0] === '-' ? -Math.PI : Math.PI;
     if (/^[+-]?nan$/i.test(t)) return NaN;
     if (/^[+]?infinity$/i.test(t)) return Infinity;
     if (/^-infinity$/i.test(t)) return -Infinity;
-    if (!/^[+-]?(?:(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)$/i.test(t)) throw new Error('请输入十进制浮点数、科学计数法、Infinity 或 NaN。');
+    if (!/^[+-]?(?:(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)$/i.test(t)) throw new Error('请输入十进制浮点数、科学计数法、Pi、Infinity 或 NaN。');
     return Number(t);
   }
   function floatEncode(input, width, little) {

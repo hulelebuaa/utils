@@ -324,8 +324,8 @@ function floatBatchUI() {
     little = _floatSettings4.little,
     decode = $('float-batch-direction').value === 'decode';
   $('float-batch-label').firstChild.textContent = decode ? '十六进制字节 ' : '浮点数值 ';
-  $('float-batch-label').querySelector('span').textContent = decode ? `每行恰好 ${width / 8} 字节，支持空格或 0x 前缀` : '每行一个，支持科学计数法';
-  $('float-batch-input').placeholder = decode ? [1, -0.125, 3.1415926].map(value => C.bytesHex(C.floatEncode(value, width, little))).join('\n') : '1.0\n-0.125\n3.1415926\nInfinity';
+  $('float-batch-label').querySelector('span').textContent = decode ? `每行恰好 ${width / 8} 字节，支持空格或 0x 前缀` : '每行一个，支持 Pi / π、科学计数法';
+  $('float-batch-input').placeholder = decode ? [1, -0.125, 3.1415926].map(value => C.bytesHex(C.floatEncode(value, width, little))).join('\n') : '1.0\n-0.125\nPi\nInfinity';
   $('float-batch-meta').textContent = `Float${width} · ${little ? 'LE' : 'BE'} · ${decode ? 'HEX → 浮点数' : '浮点数 → HEX'}`;
   invalidateFloatBatch();
 }
@@ -421,6 +421,7 @@ function createConfig(prefix) {
   });
   function invalidate() {
     if (prefix === 'crc') {
+      ++crcFileRevision;
       $('crc-results').textContent = '参数已变更，请重新计算';
       $('checksum-results').replaceChildren();
     } else {
@@ -460,16 +461,18 @@ function calcCRC() {
   $('crc-results').textContent = '等待有效输入';
   $('checksum-results').replaceChildren();
   var bytes = C.parseHex($('crc-input').value),
-    p = readConfig('crc'),
-    result = C.crc(bytes, p),
-    h = C.hex(result, p.width),
+    p = readConfig('crc');
+  showCRC(C.crc(bytes, p), C.checksums(bytes), bytes.length, p);
+}
+function showCRC(result, sums, count, p) {
+  var h = C.hex(result, p.width),
     be = C.parseHex(h);
-  $('crc-byte-count').textContent = bytes.length + ' 字节';
+  $('checksum-results').replaceChildren();
+  $('crc-byte-count').textContent = count + ' 字节';
   $('crc-results').innerHTML = '<div class="result-label">CRC 校验结果<button class="icon-button" data-copy="crc-value" aria-label="复制 CRC"><svg><use href="#i-copy"/></svg></button></div><output id="crc-value" class="crc-main-result"></output><div class="byte-orders"><div>大端 BE<strong id="crc-be"></strong></div><div>小端 LE<strong id="crc-le"></strong></div></div>';
   $('crc-value').textContent = '0x' + h;
   $('crc-be').textContent = C.bytesHex(be);
   $('crc-le').textContent = C.bytesHex([...be].reverse());
-  var sums = C.checksums(bytes);
   for (var _i8 = 0, _arr8 = [['sum8', 'SUM-8 累加和', 8], ['sum16', 'SUM-16 累加和', 16], ['sum32', 'SUM-32 累加和', 32], ['xor8', 'XOR-8 异或和', 8], ['lrc', 'LRC-8 纵向校验', 8]]; _i8 < _arr8.length; _i8++) {
     var _arr8$_i = _slicedToArray(_arr8[_i8], 3),
       key = _arr8$_i[0],
@@ -485,87 +488,109 @@ function calcCRC() {
     $('checksum-results').append(cell);
   }
 }
-on('crc-calculate', 'click', calcCRC);
+on('crc-calculate', 'click', () => crcImportedFile ? calculateCRCFile(crcImportedFile) : calcCRC());
 var crcFileRevision = 0;
-on('crc-file', 'change', () => {
-  var revision, file, text, _t2, _t3;
+var crcImportedFile = null;
+function runFileJob(file, mode, p, onProgress) {
+  return new Promise((resolve, reject) => {
+    var worker = new Worker('./file-worker.js');
+    worker.onmessage = ({
+      data
+    }) => {
+      if (data.progress !== undefined) {
+        if (onProgress) onProgress(data.progress);
+        return;
+      }
+      worker.terminate();
+      if (data.error) reject(Error(data.error));else resolve(data);
+    };
+    worker.onerror = () => {
+      worker.terminate();
+      reject(Error('文件处理失败，请重试。'));
+    };
+    worker.postMessage({
+      file,
+      mode,
+      p
+    });
+  });
+}
+function calculateCRCFile(file) {
+  var revision, p, data, _t2;
   return _regeneratorAsync(function (_context4) {
     while (1) switch (_context4.p = _context4.n) {
       case 0:
-        revision = ++crcFileRevision, file = $('crc-file').files[0];
-        if (file) {
-          _context4.n = 1;
-          break;
-        }
-        return _context4.a(2);
-      case 1:
-        $('crc-results').textContent = '正在读取文件';
+        revision = ++crcFileRevision, p = readConfig('crc');
+        $('crc-results').textContent = '正在分块计算文件';
         $('checksum-results').replaceChildren();
-        $('crc-file-status').textContent = '';
-        _context4.p = 2;
-        if (!(file.size > 4 * 1024 * 1024)) {
+        _context4.p = 1;
+        _context4.n = 2;
+        return _awaitAsyncGenerator(runFileJob(file, 'crc', p, progress => {
+          if (revision === crcFileRevision) $('crc-file-status').textContent = '正在计算 ' + Math.round(progress * 100) + '%';
+        }));
+      case 2:
+        data = _context4.v;
+        if (!(revision !== crcFileRevision)) {
           _context4.n = 3;
           break;
         }
-        throw new Error('HEX 文本文件不能超过 4 MiB。');
+        return _context4.a(2);
       case 3:
-        _t2 = new TextDecoder('utf-8', {
-          fatal: true
-        });
-        _context4.n = 4;
-        return _awaitAsyncGenerator(file.arrayBuffer());
+        showCRC(data.crc, data.sums, data.count, p);
+        $('crc-file-status').textContent = '已计算：' + file.name + '（分块读取）';
+        _context4.n = 6;
+        break;
       case 4:
-        text = _t2.decode.call(_t2, _context4.v).replace(/^\uFEFF/, '');
+        _context4.p = 4;
+        _t2 = _context4.v;
         if (!(revision !== crcFileRevision)) {
           _context4.n = 5;
           break;
         }
         return _context4.a(2);
       case 5:
-        if (!/^\s*:/.test(text)) {
-          _context4.n = 6;
-          break;
-        }
-        throw new Error('不支持 Intel HEX 记录，请导出纯 HEX 字节文本。');
-      case 6:
-        if (C.parseHex(text).length) {
-          _context4.n = 7;
-          break;
-        }
-        throw new Error('文件没有可计算的 HEX 字节。');
-      case 7:
-        $('crc-input').value = text;
-        calcCRC();
-        $('crc-file-status').textContent = '已导入：' + file.name;
-        _context4.n = 10;
-        break;
-      case 8:
-        _context4.p = 8;
-        _t3 = _context4.v;
-        if (!(revision !== crcFileRevision)) {
-          _context4.n = 9;
-          break;
-        }
-        return _context4.a(2);
-      case 9:
         $('crc-results').textContent = '文件导入失败';
-        $('crc-file-status').textContent = _t3.message;
-        throw _t3;
-      case 10:
-        _context4.p = 10;
-        if (revision === crcFileRevision) $('crc-file').value = '';
-        return _context4.f(10);
-      case 11:
+        $('crc-file-status').textContent = _t2.message;
+        throw _t2;
+      case 6:
         return _context4.a(2);
     }
-  }, null, null, [[2, 8, 10, 11]], Promise);
+  }, null, null, [[1, 4]], Promise);
+}
+on('crc-file', 'change', () => {
+  var file;
+  return _regeneratorAsync(function (_context5) {
+    while (1) switch (_context5.p = _context5.n) {
+      case 0:
+        file = $('crc-file').files[0];
+        if (file) {
+          _context5.n = 1;
+          break;
+        }
+        return _context5.a(2);
+      case 1:
+        crcImportedFile = file;
+        $('crc-input').value = '';
+        _context5.p = 2;
+        _context5.n = 3;
+        return _awaitAsyncGenerator(calculateCRCFile(file));
+      case 3:
+        _context5.p = 3;
+        $('crc-file').value = '';
+        return _context5.f(3);
+      case 4:
+        return _context5.a(2);
+    }
+  }, null, null, [[2,, 3, 4]], Promise);
 });
 $('crc-input').addEventListener('input', () => {
   ++crcFileRevision;
+  crcImportedFile = null;
   $('crc-file-status').textContent = '';
 });
 $('crc-example').addEventListener('click', () => {
   ++crcFileRevision;
+  crcImportedFile = null;
   $('crc-file-status').textContent = '';
 });
 on('crc-example', 'click', () => {
@@ -798,67 +823,67 @@ function renderBase64() {
 }
 on('b64-view', 'change', renderBase64);
 on('b64-convert', 'click', () => {
-  var revision, direction, source, url, file, limit, button, bytes, input, _t4, _t5, _t6, _t7;
-  return _regeneratorAsync(function (_context5) {
-    while (1) switch (_context5.p = _context5.n) {
+  var revision, direction, source, url, file, limit, button, bytes, input, _t3, _t4, _t5, _t6;
+  return _regeneratorAsync(function (_context6) {
+    while (1) switch (_context6.p = _context6.n) {
       case 0:
         invalidateBase64();
         revision = b64Revision;
         direction = getSegment('b64-direction'), source = $('b64-source').value, url = $('b64-url').checked;
         file = $('b64-file').files[0];
         if (!(source === 'file' && !file)) {
-          _context5.n = 1;
+          _context6.n = 1;
           break;
         }
         throw new Error('请先选择文件。');
       case 1:
         limit = 32 * 1024 * 1024;
         if (!(source === 'file' && file.size > limit)) {
-          _context5.n = 2;
+          _context6.n = 2;
           break;
         }
         throw new Error('Base64 文件最大支持 32 MiB。');
       case 2:
         if (!(source !== 'file' && $('b64-input').value.length > limit)) {
-          _context5.n = 3;
+          _context6.n = 3;
           break;
         }
         throw new Error('Base64 输入最大支持 32 MiB 字符。');
       case 3:
         button = $('b64-convert');
         button.disabled = true;
-        _context5.p = 4;
+        _context6.p = 4;
         if (!(direction === 'encode')) {
-          _context5.n = 10;
+          _context6.n = 10;
           break;
         }
         if (!(source === 'file')) {
-          _context5.n = 6;
+          _context6.n = 6;
           break;
         }
-        _t5 = Uint8Array;
-        _context5.n = 5;
+        _t4 = Uint8Array;
+        _context6.n = 5;
         return _awaitAsyncGenerator(file.arrayBuffer());
       case 5:
-        _t6 = _context5.v;
-        _t4 = new _t5(_t6);
-        _context5.n = 7;
+        _t5 = _context6.v;
+        _t3 = new _t4(_t5);
+        _context6.n = 7;
         break;
       case 6:
-        _t4 = source === 'hex' ? C.parseHex($('b64-input').value) : encoder.encode($('b64-input').value);
+        _t3 = source === 'hex' ? C.parseHex($('b64-input').value) : encoder.encode($('b64-input').value);
       case 7:
-        bytes = _t4;
+        bytes = _t3;
         if (!(bytes.length > limit)) {
-          _context5.n = 8;
+          _context6.n = 8;
           break;
         }
         throw new Error('编码数据最大支持 32 MiB。');
       case 8:
         if (!(revision !== b64Revision)) {
-          _context5.n = 9;
+          _context6.n = 9;
           break;
         }
-        return _context5.a(2);
+        return _context6.a(2);
       case 9:
         b64Result = {
           direction,
@@ -866,28 +891,28 @@ on('b64-convert', 'click', () => {
           inputLength: bytes.length,
           name: (file && source === 'file' ? file.name : 'encoded') + '.base64.txt'
         };
-        _context5.n = 15;
+        _context6.n = 15;
         break;
       case 10:
         if (!(source === 'file')) {
-          _context5.n = 12;
+          _context6.n = 12;
           break;
         }
-        _context5.n = 11;
+        _context6.n = 11;
         return _awaitAsyncGenerator(file.text());
       case 11:
-        _t7 = _context5.v;
-        _context5.n = 13;
+        _t6 = _context6.v;
+        _context6.n = 13;
         break;
       case 12:
-        _t7 = $('b64-input').value;
+        _t6 = $('b64-input').value;
       case 13:
-        input = _t7;
+        input = _t6;
         if (!(revision !== b64Revision)) {
-          _context5.n = 14;
+          _context6.n = 14;
           break;
         }
-        return _context5.a(2);
+        return _context6.a(2);
       case 14:
         b64Result = {
           direction,
@@ -898,11 +923,11 @@ on('b64-convert', 'click', () => {
       case 15:
         renderBase64();
       case 16:
-        _context5.p = 16;
+        _context6.p = 16;
         button.disabled = false;
-        return _context5.f(16);
+        return _context6.f(16);
       case 17:
-        return _context5.a(2);
+        return _context6.a(2);
     }
   }, null, null, [[4,, 16, 17]], Promise);
 });
@@ -1028,43 +1053,43 @@ on('json-clear', 'click', () => {
 });
 on('json-file', 'change', () => {
   var file, revision, input;
-  return _regeneratorAsync(function (_context6) {
-    while (1) switch (_context6.p = _context6.n) {
+  return _regeneratorAsync(function (_context7) {
+    while (1) switch (_context7.p = _context7.n) {
       case 0:
         file = $('json-file').files[0];
         if (file) {
-          _context6.n = 1;
+          _context7.n = 1;
           break;
         }
-        return _context6.a(2);
+        return _context7.a(2);
       case 1:
         invalidateJSON();
         revision = jsonRevision;
-        _context6.p = 2;
+        _context7.p = 2;
         if (!(file.size > 2 * 1024 * 1024)) {
-          _context6.n = 3;
+          _context7.n = 3;
           break;
         }
         throw new Error('JSON 文件最大支持 2 MiB。');
       case 3:
-        _context6.n = 4;
+        _context7.n = 4;
         return _awaitAsyncGenerator(file.text());
       case 4:
-        input = _context6.v;
+        input = _context7.v;
         if (!(revision !== jsonRevision)) {
-          _context6.n = 5;
+          _context7.n = 5;
           break;
         }
-        return _context6.a(2);
+        return _context7.a(2);
       case 5:
         $('json-input').value = input.replace(/^\uFEFF/, '');
         convertJSON(false);
       case 6:
-        _context6.p = 6;
+        _context7.p = 6;
         $('json-file').value = '';
-        return _context6.f(6);
+        return _context7.f(6);
       case 7:
-        return _context6.a(2);
+        return _context7.a(2);
     }
   }, null, null, [[2,, 6, 7]], Promise);
 });
@@ -2001,3 +2026,42 @@ convertTimeStamp();
 convertTimeDate();
 renderSHA();
 navigate();
+on('hexconvert-run', 'click', () => {
+  var file, mode, button, result, _t7;
+  return _regeneratorAsync(function (_context8) {
+    while (1) switch (_context8.p = _context8.n) {
+      case 0:
+        file = $('hexconvert-file').files[0];
+        if (file) {
+          _context8.n = 1;
+          break;
+        }
+        throw Error('请先选择文件。');
+      case 1:
+        mode = $('hexconvert-direction').value, button = $('hexconvert-run');
+        button.disabled = true;
+        _context8.p = 2;
+        _context8.n = 3;
+        return _awaitAsyncGenerator(runFileJob(file, mode, null, progress => {
+          $('hexconvert-status').textContent = '正在转换 ' + Math.round(progress * 100) + '%';
+        }));
+      case 3:
+        result = _context8.v;
+        download(result.blob, file.name.replace(/\.[^.]*$/, '') + (mode === 'to-bin' ? '.bin' : '.hex'), mode === 'to-bin' ? 'application/octet-stream' : 'text/plain;charset=utf-8');
+        $('hexconvert-status').textContent = '转换完成，已下载 · ' + result.count + ' 字节';
+        _context8.n = 5;
+        break;
+      case 4:
+        _context8.p = 4;
+        _t7 = _context8.v;
+        $('hexconvert-status').textContent = _t7.message;
+        throw _t7;
+      case 5:
+        _context8.p = 5;
+        button.disabled = false;
+        return _context8.f(5);
+      case 6:
+        return _context8.a(2);
+    }
+  }, null, null, [[2, 4, 5, 6]], Promise);
+});
