@@ -182,6 +182,8 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
     }, null, null, [[2, 11]], Promise);
   }
   function clear() {
+    $('hexview-filename').textContent = '未选择文件';
+    $('hexview-filename').removeAttribute('title');
     ++renderToken;
     ++selectionToken;
     sourceFile = null;
@@ -414,6 +416,8 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
           }
           return _context5.a(2);
         case 1:
+          $('hexview-filename').textContent = file.name;
+          $('hexview-filename').title = file.name;
           $('hexview-status').textContent = '正在读取 ' + file.name;
           _context5.p = 2;
           if (!file.slice) {
@@ -661,6 +665,26 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
   on('hexview-download', 'click', () => {
     H.range(bytes, start, length);
     U.download(sourceFile ? sourceFile.slice(start, start + length) : bytes.slice(start, start + length), 'selection-' + start.toString(16).toUpperCase() + '.bin');
+  });
+  var settings = document.querySelector('.hexview-settings');
+  document.addEventListener('pointerdown', e => {
+    if (settings.open && !settings.contains(e.target)) settings.open = false;
+  });
+  // Mouse fallback also covers the older supported browsers without Pointer Events.
+  document.addEventListener('mousedown', e => {
+    if (settings.open && !settings.contains(e.target)) settings.open = false;
+  });
+  settings.addEventListener('focusout', () => {
+    setTimeout(() => {
+      if (settings.open && !settings.contains(document.activeElement)) settings.open = false;
+    }, 0);
+  });
+  settings.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      settings.open = false;
+      settings.querySelector('summary').focus();
+      e.preventDefault();
+    }
   });
   clear();
 })();
