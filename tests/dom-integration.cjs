@@ -24,7 +24,7 @@ w.HTMLAnchorElement.prototype.click=function(){downloads.push({name:this.downloa
 class OfflineWorker {
   constructor(file) {
     this.terminated=false; this.onmessage=null; this.onerror=null;
-    const context = {TextEncoder,TextDecoder,Uint8Array,Uint32Array,Int32Array,DataView,ArrayBuffer,setTimeout,clearTimeout};
+    const context = {TextEncoder,TextDecoder,Uint8Array,Uint32Array,Int32Array,DataView,ArrayBuffer,Blob,setTimeout,clearTimeout};
     context.self=context;
     context.postMessage=data=>setImmediate(()=>{if(!this.terminated && this.onmessage)this.onmessage({data});});
     context.importScripts=(...files)=>files.forEach(name=>vm.runInContext(fs.readFileSync(path.join(root,name),'utf8'),this.context,{filename:name}));
@@ -73,11 +73,11 @@ async function waitFor(predicate){const deadline=Date.now()+5000;while(!predicat
   select('hexview-rows','custom');input('hexview-custom-rows','3');click('hexview-apply-rows');await tick();assert.equal($('hexview-grid').children.length,3);assert.ok($('hexview-page').textContent.includes('最多 3 行'));assert.equal($('hexview-start').value,'0x12C');
   input('hexview-custom-rows','0');click('hexview-apply-rows');await tick();assert.equal($('hexview-grid').children.length,3);input('hexview-custom-rows','257');click('hexview-apply-rows');await tick();assert.equal($('hexview-grid').children.length,3);
   select('hexview-rows','256');assert.equal($('hexview-grid').querySelectorAll('[data-offset]').length,600);assert.equal($('hexview-next').disabled,true);select('hexview-rows','16');
-  input('hexview-query','FF 00');click('hexview-search');await tick();assert.ok($('hexview-search-status').textContent.includes('共 2 处'));assert.equal($('hexview-start').value,'0xFF');assert.equal($('hexview-length').value,'2');assert.ok($('hexview-grid').querySelector('[data-offset="255"]').classList.contains('search-hit'));assertAsciiSelection();assert.ok($('hexview-grid').querySelector('[data-ascii-offset="255"]').classList.contains('search-hit'));
+  input('hexview-query','FF 00');click('hexview-search');await waitFor(()=>$('hexview-search-status').textContent.includes('共 2 处'));await tick();assert.ok($('hexview-search-status').textContent.includes('共 2 处'));assert.equal($('hexview-start').value,'0xFF');assert.equal($('hexview-length').value,'2');assert.ok($('hexview-grid').querySelector('[data-offset="255"]').classList.contains('search-hit'));assertAsciiSelection();assert.ok($('hexview-grid').querySelector('[data-ascii-offset="255"]').classList.contains('search-hit'));
   click('hexview-search-next');await tick();assert.equal($('hexview-start').value,'0x1FF');click('hexview-search-next');await tick();assert.equal($('hexview-start').value,'0xFF');click('hexview-search-prev');await tick();assert.equal($('hexview-start').value,'0x1FF');
   input('hexview-match-index','1');click('hexview-search-jump');await tick();assert.equal($('hexview-start').value,'0xFF');
-  input('hexview-query','FF FF');assert.equal($('hexview-search-next').disabled,true);assert.equal($('hexview-grid').querySelectorAll('.search-hit').length,0);click('hexview-search');await tick();assert.equal($('hexview-search-status').textContent,'共 0 处匹配');
-  input('hexview-query','GG');click('hexview-search');await tick();assert.ok($('hexview-search-status').textContent.includes('无法查询'));assert.equal($('hexview-search-jump').disabled,true);
+  input('hexview-query','FF FF');assert.equal($('hexview-search-next').disabled,true);assert.equal($('hexview-grid').querySelectorAll('.search-hit').length,0);click('hexview-search');await waitFor(()=>$('hexview-search-status').textContent==='共 0 处匹配');await tick();assert.equal($('hexview-search-status').textContent,'共 0 处匹配');
+  input('hexview-query','GG');click('hexview-search');await waitFor(()=>!$('hexview-search-status').textContent.includes('正在查询'));await tick();assert.ok($('hexview-search-status').textContent.includes('无法查询'));assert.equal($('hexview-search-jump').disabled,true);
   input('hexview-start','0');click('hexview-jump');await tick();
   assert.equal($('hexview-grid').querySelectorAll('[data-offset]').length,256);assert.equal($('hexview-prev').disabled,true);click('hexview-next');await tick();assert.ok($('hexview-page').textContent.includes('0x100'));
   $('hexview-grid').querySelector('[data-offset="260"]').click();click('hexview-next');await tick();$('hexview-grid').querySelector('[data-offset="520"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true,shiftKey:true}));await tick();assert.equal($('hexview-start').value,'0x104');assert.equal($('hexview-length').value,'261');assertAsciiSelection();
@@ -86,6 +86,15 @@ async function waitFor(predicate){const deadline=Date.now()+5000;while(!predicat
   input('hexview-start','600');click('hexview-jump');await tick();assert.equal($('hexview-start').value,'600');
   assert.equal($('hexview-copy').disabled,true);
   let finishHexRead;Object.defineProperty($('hexview-file'),'files',{configurable:true,value:[{name:'delayed.bin',size:1,arrayBuffer:()=>new Promise(resolve=>{finishHexRead=resolve;})}]});event('hexview-file','change');await tick();input('hexview-input','AA BB');click('hexview-parse');await tick();finishHexRead(new Uint8Array([255]).buffer);await tick();assert.equal($('hexview-grid').querySelector('[data-offset="0"]').textContent,'AA');
+  const largeSize=8*1024*1024+3,reads=[];
+  const lazyFile={name:'large.bin',size:largeSize,slice:(from,to)=>{reads.push([from,to]);return new Blob([Uint8Array.from({length:Math.min(to,largeSize)-from},(_,i)=>(from+i)%256)]);}};
+  Object.defineProperty($('hexview-file'),'files',{configurable:true,value:[lazyFile]});event('hexview-file','change');await waitFor(()=>$('hexview-grid').querySelector('[data-offset="0"]'));await tick();
+  assert.equal($('hexview-grid').querySelectorAll('[data-offset]').length,256);assert.ok(reads.every(([a,b])=>b-a<=4096));
+  input('hexview-start',String(largeSize-3));input('hexview-length','3');click('hexview-select');await waitFor(()=>$('hexview-grid').querySelector('[data-offset="'+(largeSize-3)+'"]'));await tick();
+  assert.equal($('hexview-start').value,'0x800000');click('hexview-download');assert.deepEqual(Array.from(new Uint8Array(await downloads.at(-1).blob.arrayBuffer())),[0,1,2]);
+  Object.defineProperty($('hexconvert-file'),'files',{configurable:true,value:[new File(['00 0x01 FF'],'bytes.hex')]});click('hexconvert-run');await waitFor(()=>$('hexconvert-status').textContent.includes('转换完成'));
+  assert.equal(downloads.at(-1).name,'bytes.bin');assert.deepEqual(Array.from(new Uint8Array(await downloads.at(-1).blob.arrayBuffer())),[0,1,255]);
+  select('hexconvert-direction','to-hex');Object.defineProperty($('hexconvert-file'),'files',{configurable:true,value:[new File([new Uint8Array([0,1,255])],'bytes.bin')]});click('hexconvert-run');await waitFor(()=>$('hexconvert-run').disabled===false);assert.equal(await downloads.at(-1).blob.text(),'00 01 FF');
   click('hexview-clear');assert.equal($('hexview-grid').children.length,0);assert.equal($('hexview-copy').disabled,true);
   for(const key of ['batchtext','scaling','subnet','statistics']) {w.location.hash='#'+key;w.dispatchEvent(new w.Event('hashchange'));assert.equal($('tool-'+key).hidden,false);click(key+'-example');await tick();assert.ok($(key+'-output').value);assert.equal($(key+'-copy').disabled,false);click(key+'-copy');await tick();assert.equal(clipboard,$(key+'-output').value);click(key+'-download');assert.equal(downloads.at(-1).name,'DevBench-'+key+'.txt');}
   assert.equal($('batchtext-output').value,'apple\nbanana\norange');

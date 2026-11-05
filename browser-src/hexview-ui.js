@@ -2,37 +2,59 @@
   'use strict';
   const H=DevHexView,C=DevCore,U=DevUI,$=id=>document.getElementById(id);
   let bytes=new Uint8Array(),page=0,start=0,length=1,anchor=0,loadToken=0,matches=new Uint32Array(),matchLength=0,matchIndex=-1,rowWidth=16,rowLimit=16;
+  let sourceFile=null,renderToken=0,selectionToken=0,searchToken=0;
+  async function read(from,to){return sourceFile?new Uint8Array(await sourceFile.slice(from,to).arrayBuffer()):bytes.subarray(from,to);}
   const on=(id,event,fn)=>$(id).addEventListener(event,U.safely(fn));
-  function clearSearch(message){matches=new Uint32Array();matchLength=0;matchIndex=-1;$('hexview-search-status').textContent=message||'输入 HEX 字节序列，查询整个报文（包含重叠匹配）';$('hexview-match-index').value='';for(const id of ['search-prev','search-next','search-jump'])$('hexview-'+id).disabled=true;$('hexview-grid').querySelectorAll('.search-hit').forEach(b=>b.classList.remove('search-hit'));}
+  function clearSearch(message){++searchToken;matches=new Uint32Array();matchLength=0;matchIndex=-1;$('hexview-search-status').textContent=message||'输入 HEX 字节序列，查询整个报文（包含重叠匹配）';$('hexview-match-index').value='';for(const id of ['search-prev','search-next','search-jump'])$('hexview-'+id).disabled=true;$('hexview-grid').querySelectorAll('.search-hit').forEach(b=>b.classList.remove('search-hit'));}
   function locateMatch(index){
     if(!matches.length)return;
     matchIndex=(index+matches.length)%matches.length;start=anchor=matches[matchIndex];length=matchLength;page=Math.floor(start/H.pageSize(rowWidth,rowLimit));render();
     $('hexview-match-index').value=String(matchIndex+1);$('hexview-search-status').textContent='共 '+matches.length+' 处匹配（包含重叠） · 当前第 '+(matchIndex+1)+' 处 · 偏移 0x'+start.toString(16).toUpperCase();
   }
-  function find(){
+  async function find(){
     clearSearch();if(!bytes.length)throw Error('请先载入报文。');
-    try{const result=H.search(bytes,$('hexview-query').value);matches=result.offsets;matchLength=result.length;if(!matches.length){$('hexview-search-status').textContent='共 0 处匹配';return;}for(const id of ['search-prev','search-next','search-jump'])$('hexview-'+id).disabled=false;locateMatch(0);}catch(e){clearSearch('无法查询：'+e.message);throw e;}
+    const token=searchToken;
+    try{
+      const query=$('hexview-query').value,pattern=H.parse(query);if(pattern.length>4096)throw Error('查询序列最多 4096 字节。');
+      const found=[];let tail=new Uint8Array();const total=bytes.length;
+      for(let offset=0;offset<total;offset+=262144){
+        const chunk=await read(offset,Math.min(total,offset+262144));if(token!==searchToken)return;
+        const joined=new Uint8Array(tail.length+chunk.length);joined.set(tail);joined.set(chunk,tail.length);
+        const result=H.search(joined,query);for(const n of result.offsets)found.push(offset-tail.length+n);
+        tail=joined.slice(Math.max(0,joined.length-pattern.length+1));
+        $('hexview-search-status').textContent='正在查询 '+Math.round(Math.min(total,offset+chunk.length)/total*100)+'%';
+        await new Promise(resolve=>setTimeout(resolve,0));if(token!==searchToken)return;
+      }
+      matches=found;matchLength=pattern.length;if(!matches.length){$('hexview-search-status').textContent='共 0 处匹配';return;}for(const id of ['search-prev','search-next','search-jump'])$('hexview-'+id).disabled=false;locateMatch(0);
+    }catch(e){if(token!==searchToken)return;clearSearch('无法查询：'+e.message);throw e;}
   }
-  function clear(){clearSearch();$('hexview-copy-status').textContent='';bytes=new Uint8Array();page=0;start=anchor=0;length=1;$('hexview-grid').replaceChildren();$('hexview-values').replaceChildren();$('hexview-output').value='';$('hexview-start').value='0';$('hexview-length').value='1';$('hexview-page').textContent='尚未载入报文';$('hexview-status').textContent='粘贴 HEX 或导入二进制文件开始查看';for(const id of ['prev','next','select','jump','copy','download'])$('hexview-'+id).disabled=true;}
-  function updateSelection(){
+  function clear(){++renderToken;++selectionToken;sourceFile=null;clearSearch();$('hexview-copy-status').textContent='';bytes=new Uint8Array();page=0;start=anchor=0;length=1;$('hexview-grid').replaceChildren();$('hexview-values').replaceChildren();$('hexview-output').value='';$('hexview-start').value='0';$('hexview-length').value='1';$('hexview-page').textContent='尚未载入报文';$('hexview-status').textContent='粘贴 HEX 或导入二进制文件开始查看';for(const id of ['prev','next','select','jump','copy','download'])$('hexview-'+id).disabled=true;}
+  async function updateSelection(){
     if(!bytes.length)return;
     $('hexview-copy-status').textContent='';
     $('hexview-copy').disabled=false;$('hexview-download').disabled=false;
-    const result=H.inspect(bytes,start,length,$('hexview-endian').value==='little');
+    const token=++selectionToken,from=start,count=length,little=$('hexview-endian').value==='little';
+    const head=sourceFile?await read(from,from+Math.min(count,4096)):null;
+    if(token!==selectionToken)return;
+    const result=head?H.inspect(head,0,head.length,little):H.inspect(bytes,from,count,little);
+    result['起始偏移']='0x'+from.toString(16).toUpperCase();result['选择长度']=count+' 字节';
+    if(head&&count>head.length)result['文本预览']='仅展示前 4096 字节；数字解释均从选区起点读取所需字节';
     $('hexview-values').replaceChildren();Object.keys(result).filter(k=>!/^ASCII|^UTF-8|^文本预览/.test(k)).forEach(k=>{const cell=document.createElement('div'),label=document.createElement('span'),value=document.createElement('strong');cell.className='utility-metric';label.textContent=k;value.textContent=result[k];cell.append(label,value);$('hexview-values').append(cell);});
     $('hexview-output').value=Object.keys(result).map(k=>k+'\t'+result[k]).join('\n');
     $('hexview-start').value='0x'+start.toString(16).toUpperCase();$('hexview-length').value=String(length);
     $('hexview-grid').querySelectorAll('[data-offset]').forEach(button=>{const n=Number(button.dataset.offset),active=n>=start&&n<start+length;button.classList.toggle('selected',active);button.classList.toggle('search-hit',H.isMatch(n,matches,matchLength));button.setAttribute('aria-pressed',String(active));});
     $('hexview-grid').querySelectorAll('[data-ascii-offset]').forEach(char=>{const n=Number(char.dataset.asciiOffset);char.classList.toggle('selected',n>=start&&n<start+length);char.classList.toggle('search-hit',H.isMatch(n,matches,matchLength));});
   }
-  function render(){
+  async function render(){
+    const token=++renderToken;
     const width=rowWidth;$('hexview-scroll').className='hexview-scroll hexview-width-'+width;
     const header=$('hexview-header');header.replaceChildren();for(const text of ['OFFSET',...Array.from({length:width},(_,i)=>C.hex(i)),'ASCII']){const span=document.createElement('span');span.textContent=text;header.append(span);}
     $('hexview-grid').replaceChildren();const from=page*H.pageSize(rowWidth,rowLimit),to=Math.min(bytes.length,from+H.pageSize(rowWidth,rowLimit)),fragment=document.createDocumentFragment();
+    const chunk=sourceFile?await read(from,to):bytes.subarray(from,to);if(token!==renderToken)return;
     for(let offset=from;offset<to;offset+=width){const row=document.createElement('div');row.className='hexview-row';const address=document.createElement('span');address.className='hexview-address';address.textContent=offset.toString(16).toUpperCase().padStart(8,'0');row.append(address);
-      for(let i=0;i<width;i++){const n=offset+i;if(n>=to){const empty=document.createElement('span');row.append(empty);continue;}const button=document.createElement('button');button.type='button';button.className='hexview-byte';button.dataset.offset=String(n);button.textContent=C.hex(bytes[n]);button.setAttribute('aria-label','偏移 0x'+n.toString(16).toUpperCase()+'，字节 '+C.hex(bytes[n]));row.append(button);}
+      for(let i=0;i<width;i++){const n=offset+i;if(n>=to){const empty=document.createElement('span');row.append(empty);continue;}const button=document.createElement('button');button.type='button';button.className='hexview-byte';button.dataset.offset=String(n);button.textContent=C.hex(chunk[n-from]);button.setAttribute('aria-label','偏移 0x'+n.toString(16).toUpperCase()+'，字节 '+C.hex(chunk[n-from]));row.append(button);}
       const text=document.createElement('span');text.className='hexview-ascii';
-      for(let n=offset;n<Math.min(offset+width,to);n++){const char=document.createElement('span');char.className='hexview-ascii-char';char.dataset.asciiOffset=String(n);char.textContent=H.ascii(bytes.subarray(n,n+1));text.append(char);}
+      for(let n=offset;n<Math.min(offset+width,to);n++){const char=document.createElement('span');char.className='hexview-ascii-char';char.dataset.asciiOffset=String(n);char.textContent=H.ascii(chunk.subarray(n-from,n-from+1));text.append(char);}
       row.append(text);fragment.append(row);
     }
     $('hexview-grid').append(fragment);$('hexview-prev').disabled=page===0;$('hexview-next').disabled=to>=bytes.length;
@@ -43,16 +65,15 @@
   on('hexview-input','input',()=>{++loadToken;$('hexview-file').value='';clear();});
   on('hexview-file','change',async()=>{
     const token=++loadToken,file=$('hexview-file').files[0];clear();$('hexview-input').value='';if(!file)return;
-    if(file.size>H.MAX_BYTES)throw Error('二进制文件最多支持 4 MiB。');
     $('hexview-status').textContent='正在读取 '+file.name;
-    try{const buffer=await file.arrayBuffer();if(token!==loadToken)return;load(new Uint8Array(buffer),file.name);}catch(e){if(token!==loadToken)return;clear();throw e;}
+    try{if(file.slice){if(!file.size)throw Error('文件为空。');sourceFile=file;bytes={length:file.size};for(const id of ['select','jump','copy','download'])$('hexview-'+id).disabled=false;$('hexview-status').textContent=file.name+' · '+file.size+' 字节 · 按页读取';await render();}else{const buffer=await file.arrayBuffer();if(token!==loadToken)return;load(new Uint8Array(buffer),file.name);}}catch(e){if(token!==loadToken)return;clear();throw e;}
   });
   on('hexview-example','click',()=>{++loadToken;$('hexview-file').value='';$('hexview-input').value='00 00 80 3F FF FF FF FF 48 65 6C 6C 6F 00 E4 BD A0 E5 A5 BD';$('hexview-endian').value='little';load(H.parse($('hexview-input').value),'内置示例');length=4;updateSelection();});
   on('hexview-clear','click',()=>{++loadToken;$('hexview-input').value='';$('hexview-file').value='';clear();});
   on('hexview-prev','click',()=>{if(page>0){--page;render();}});on('hexview-next','click',()=>{if((page+1)*H.pageSize(rowWidth,rowLimit)<bytes.length){++page;render();}});
   on('hexview-select','click',()=>{const r=H.range(bytes,$('hexview-start').value,$('hexview-length').value);start=anchor=r.start;length=r.length;page=Math.floor(start/H.pageSize(rowWidth,rowLimit));render();});
   on('hexview-jump','click',()=>{const r=H.range(bytes,$('hexview-start').value,'1');start=anchor=r.start;length=1;page=Math.floor(start/H.pageSize(rowWidth,rowLimit));render();});
-  for(const id of ['hexview-start','hexview-length'])on(id,'input',()=>{$('hexview-copy').disabled=true;$('hexview-download').disabled=true;});
+  for(const id of ['hexview-start','hexview-length'])on(id,'input',()=>{++selectionToken;$('hexview-copy').disabled=true;$('hexview-download').disabled=true;});
   function applyWidth(){const n=Number($('hexview-custom-width').value);if(!Number.isInteger(n)||n<1||n>256)throw Error('自定义每行字节数必须是 1–256 的整数。');rowWidth=n;if(bytes.length){page=Math.floor(start/H.pageSize(rowWidth,rowLimit));render();}}
   on('hexview-width','change',()=>{const custom=$('hexview-width').value==='custom';$('hexview-custom-controls').hidden=!custom;if(custom){applyWidth();}else{rowWidth=Number($('hexview-width').value);if(bytes.length){page=Math.floor(start/H.pageSize(rowWidth,rowLimit));render();}}});
   on('hexview-apply-width','click',applyWidth);
@@ -73,7 +94,7 @@
     if($('hexview-copy').disabled||!bytes.length)throw Error('请先应用有效的字节选区。');
     H.range(bytes,start,length);const data=bytes,from=start,count=length;
     $('hexview-copy-status').textContent='正在复制…';U.toast('正在复制…');
-    try{await U.copy(C.bytesHex(data.subarray(from,from+count)));const message='已复制 '+count+' 字节 HEX';U.toast(message);if(bytes===data&&start===from&&length===count)$('hexview-copy-status').textContent=message;}
+    try{await U.copy(C.bytesHex(await read(from,from+count)));const message='已复制 '+count+' 字节 HEX';U.toast(message);if(bytes===data&&start===from&&length===count)$('hexview-copy-status').textContent=message;}
     catch(e){if(bytes===data)$('hexview-copy-status').textContent='复制失败，请重试';U.toast('复制失败，请重试');throw e;}
   }
   on('hexview-copy','click',copySelected);
@@ -84,6 +105,6 @@
     if(window.getSelection&&String(window.getSelection()))return;
     e.preventDefault();U.safely(copySelected)();
   });
-  on('hexview-download','click',()=>{H.range(bytes,start,length);U.download(bytes.slice(start,start+length),'selection-'+start.toString(16).toUpperCase()+'.bin');});
+  on('hexview-download','click',()=>{H.range(bytes,start,length);U.download(sourceFile?sourceFile.slice(start,start+length):bytes.slice(start,start+length),'selection-'+start.toString(16).toUpperCase()+'.bin');});
   clear();
 })();

@@ -121,8 +121,8 @@ function invalidateFloatBatch() {
 function floatBatchUI() {
   const {width,little} = floatSettings(), decode = $('float-batch-direction').value === 'decode';
   $('float-batch-label').firstChild.textContent = decode ? '十六进制字节 ' : '浮点数值 ';
-  $('float-batch-label').querySelector('span').textContent = decode ? `每行恰好 ${width / 8} 字节，支持空格或 0x 前缀` : '每行一个，支持科学计数法';
-  $('float-batch-input').placeholder = decode ? [1,-0.125,3.1415926].map(value => C.bytesHex(C.floatEncode(value,width,little))).join('\n') : '1.0\n-0.125\n3.1415926\nInfinity';
+  $('float-batch-label').querySelector('span').textContent = decode ? `每行恰好 ${width / 8} 字节，支持空格或 0x 前缀` : '每行一个，支持 Pi / π、科学计数法';
+  $('float-batch-input').placeholder = decode ? [1,-0.125,3.1415926].map(value => C.bytesHex(C.floatEncode(value,width,little))).join('\n') : '1.0\n-0.125\nPi\nInfinity';
   $('float-batch-meta').textContent = `Float${width} · ${little ? 'LE' : 'BE'} · ${decode ? 'HEX → 浮点数' : '浮点数 → HEX'}`;
   invalidateFloatBatch();
 }
@@ -177,7 +177,7 @@ function createConfig(prefix) {
   }
   $(prefix + '-preset').addEventListener('change',() => { load(); invalidate(); });
   function invalidate() {
-    if (prefix === 'crc') { $('crc-results').textContent = '参数已变更，请重新计算'; $('checksum-results').replaceChildren(); }
+    if (prefix === 'crc') { ++crcFileRevision; $('crc-results').textContent = '参数已变更，请重新计算'; $('checksum-results').replaceChildren(); }
     else { $('codegen-output').textContent = ''; $('codegen-meta').textContent = '参数已变更，请重新生成'; }
   }
   for (const k of ['width','poly','init','xorout','refin','refout']) $(prefix + '-' + k).addEventListener(k === 'poly' || k === 'init' || k === 'xorout' ? 'input' : 'change',() => { $(prefix + '-preset').value = 'custom'; $(prefix + '-check').textContent = '自定义参数 · 计算 / 生成时验证'; invalidate(); });
@@ -192,39 +192,44 @@ function readConfig(prefix) {
 createConfig('crc'); createConfig('codegen');
 function calcCRC() {
   $('crc-results').textContent = '等待有效输入'; $('checksum-results').replaceChildren();
-  const bytes = C.parseHex($('crc-input').value), p = readConfig('crc'), result = C.crc(bytes,p), h = C.hex(result,p.width), be = C.parseHex(h);
-  $('crc-byte-count').textContent = bytes.length + ' 字节';
+  const bytes = C.parseHex($('crc-input').value), p = readConfig('crc');
+  showCRC(C.crc(bytes,p),C.checksums(bytes),bytes.length,p);
+}
+function showCRC(result,sums,count,p) {
+  const h=C.hex(result,p.width),be=C.parseHex(h);
+  $('checksum-results').replaceChildren();
+  $('crc-byte-count').textContent = count + ' 字节';
   $('crc-results').innerHTML = '<div class="result-label">CRC 校验结果<button class="icon-button" data-copy="crc-value" aria-label="复制 CRC"><svg><use href="#i-copy"/></svg></button></div><output id="crc-value" class="crc-main-result"></output><div class="byte-orders"><div>大端 BE<strong id="crc-be"></strong></div><div>小端 LE<strong id="crc-le"></strong></div></div>';
   $('crc-value').textContent = '0x' + h; $('crc-be').textContent = C.bytesHex(be); $('crc-le').textContent = C.bytesHex([...be].reverse());
-  const sums = C.checksums(bytes);
   for (const [key,label,width] of [['sum8','SUM-8 累加和',8],['sum16','SUM-16 累加和',16],['sum32','SUM-32 累加和',32],['xor8','XOR-8 异或和',8],['lrc','LRC-8 纵向校验',8]]) {
     const cell = document.createElement('div'); cell.className = 'checksum-item';
     const title = document.createElement('span'); title.textContent = label;
     const value = document.createElement('strong'); value.textContent = C.hex(sums[key],width); cell.append(title,value); $('checksum-results').append(cell);
   }
 }
-on('crc-calculate','click',calcCRC);
+on('crc-calculate','click',()=>crcImportedFile ? calculateCRCFile(crcImportedFile) : calcCRC());
 let crcFileRevision = 0;
-on('crc-file','change',async () => {
-  const revision = ++crcFileRevision, file = $('crc-file').files[0];
-  if (!file) return;
-  $('crc-results').textContent = '正在读取文件'; $('checksum-results').replaceChildren();
-  $('crc-file-status').textContent = '';
+let crcImportedFile=null;
+function runFileJob(file,mode,p,onProgress) {
+  return new Promise((resolve,reject)=>{
+    const worker=new Worker('./file-worker.js');
+    worker.onmessage=({data})=>{if(data.progress!==undefined){if(onProgress)onProgress(data.progress);return;}worker.terminate();if(data.error)reject(Error(data.error));else resolve(data);};
+    worker.onerror=()=>{worker.terminate();reject(Error('文件处理失败，请重试。'));};
+    worker.postMessage({file,mode,p});
+  });
+}
+async function calculateCRCFile(file) {
+  const revision=++crcFileRevision,p=readConfig('crc');
+  $('crc-results').textContent='正在分块计算文件';$('checksum-results').replaceChildren();
   try {
-    if (file.size > 4 * 1024 * 1024) throw new Error('HEX 文本文件不能超过 4 MiB。');
-    const text = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()).replace(/^\uFEFF/,'');
-    if (revision !== crcFileRevision) return;
-    if (/^\s*:/.test(text)) throw new Error('不支持 Intel HEX 记录，请导出纯 HEX 字节文本。');
-    if (!C.parseHex(text).length) throw new Error('文件没有可计算的 HEX 字节。');
-    $('crc-input').value = text;
-    calcCRC(); $('crc-file-status').textContent = '已导入：' + file.name;
-  } catch (e) {
-    if (revision !== crcFileRevision) return;
-    $('crc-results').textContent = '文件导入失败'; $('crc-file-status').textContent = e.message; throw e;
-  } finally { if (revision === crcFileRevision) $('crc-file').value = ''; }
-});
-$('crc-input').addEventListener('input',() => { ++crcFileRevision; $('crc-file-status').textContent = ''; });
-$('crc-example').addEventListener('click',() => { ++crcFileRevision; $('crc-file-status').textContent = ''; });
+    const data=await runFileJob(file,'crc',p,progress=>{if(revision===crcFileRevision)$('crc-file-status').textContent='正在计算 '+Math.round(progress*100)+'%';});
+    if(revision!==crcFileRevision)return;
+    showCRC(data.crc,data.sums,data.count,p);$('crc-file-status').textContent='已计算：'+file.name+'（分块读取）';
+  } catch(e) {if(revision!==crcFileRevision)return;$('crc-results').textContent='文件导入失败';$('crc-file-status').textContent=e.message;throw e;}
+}
+on('crc-file','change',async()=>{const file=$('crc-file').files[0];if(!file)return;crcImportedFile=file;$('crc-input').value='';try{await calculateCRCFile(file);}finally{$('crc-file').value='';}});
+$('crc-input').addEventListener('input',() => { ++crcFileRevision; crcImportedFile=null; $('crc-file-status').textContent = ''; });
+$('crc-example').addEventListener('click',() => { ++crcFileRevision; crcImportedFile=null; $('crc-file-status').textContent = ''; });
 
 on('crc-example','click',() => { $('crc-input').value = '31 32 33 34 35 36 37 38 39'; calcCRC(); });
 on('crc-input','input',() => { $('crc-results').textContent = '数据已变更，请重新计算'; $('checksum-results').replaceChildren(); try { $('crc-byte-count').textContent = C.parseHex($('crc-input').value).length + ' 字节'; } catch (_) { $('crc-byte-count').textContent = 'HEX 格式待修正'; } });
@@ -709,3 +714,12 @@ function invalidateSHAText() { $('sha-text-result').textContent='—'; }
 on('sha-text','input',invalidateSHAText); on('sha-text-mode','change',invalidateSHAText);
 on('sha-text-calculate','click',()=>{ invalidateSHAText(); const text=$('sha-text').value; if (text.length>262144) throw new Error('文本 / HEX 输入最多 256 Ki 字符。'); const bytes=$('sha-text-mode').value==='hex' ? C.parseHex(text) : encoder.encode(text); $('sha-text-result').textContent=new X.SHA256().update(bytes).digest(); });
 refreshFloat(); calcCRC(); generateCode(); convertInteger(); renderMD5(); base64UI(); convertAngle(); convertRotation(); regexUI(); convertTimeStamp(); convertTimeDate(); renderSHA(); navigate();
+
+on('hexconvert-run','click',async()=>{
+  const file=$('hexconvert-file').files[0];if(!file)throw Error('请先选择文件。');
+  const mode=$('hexconvert-direction').value,button=$('hexconvert-run');button.disabled=true;
+  try {const result=await runFileJob(file,mode,null,progress=>{$('hexconvert-status').textContent='正在转换 '+Math.round(progress*100)+'%';});
+    download(result.blob,file.name.replace(/\.[^.]*$/,'')+(mode==='to-bin'?'.bin':'.hex'),mode==='to-bin'?'application/octet-stream':'text/plain;charset=utf-8');
+    $('hexconvert-status').textContent='转换完成，已下载 · '+result.count+' 字节';
+  } catch(e){$('hexconvert-status').textContent=e.message;throw e;}finally{button.disabled=false;}
+});
