@@ -1,0 +1,29 @@
+/* This page must remain readable in IE, without CSS variables, Grid or Flex. */
+html { background: #f6f7fb; color: #232936; }
+body { margin: 0; padding: 38px 22px; font: 14px/1.8 "Segoe UI", "Microsoft YaHei", Arial, sans-serif; }
+.notice-brand { max-width: 600px; margin: 0 auto 26px; color: #303c76; font-size: 21px; font-weight: bold; letter-spacing: -.5px; }
+.notice-brand span { margin-left: 8px; color: #70798b; font-size: 12px; font-weight: normal; letter-spacing: 0; }
+.browser-notice { max-width: 510px; margin: 0 auto; padding: 38px 44px 30px; border: 1px solid #e3e7ef; border-radius: 16px; background: #fff; box-shadow: 0 10px 40px rgba(32, 44, 74, .05); }
+.notice-icon { width: 44px; height: 44px; margin-bottom: 23px; border: 1px solid #dce1fb; border-radius: 12px; background: #edf0ff; color: #4c63d2; font-size: 26px; font-weight: bold; line-height: 44px; text-align: center; }
+.notice-eyebrow { margin: 0 0 5px; color: #70798b; font-size: 11px; letter-spacing: 1px; }
+h1 { margin: 0 0 14px; color: #171d2b; font-size: 27px; font-weight: 600; line-height: 1.5; }
+.notice-description { margin: 0; color: #586277; font-size: 13px; }
+.browser-options { margin: 22px 0 17px; padding: 13px 15px; border: 1px solid #e3e7ef; border-radius: 8px; background: #fafbfe; color: #384b92; font-size: 13px; font-weight: 600; }
+.browser-options span { margin: 0 9px; color: #bcc3d4; font-weight: normal; }
+.notice-instructions { margin: 0 0 20px; color: #586277; font-size: 12px; }
+label { display: block; margin-bottom: 7px; color: #586277; font-size: 11px; }
+input { width: 100%; padding: 11px 12px; box-sizing: border-box; border: 1px solid #dce1ec; border-radius: 7px; background: #fafbfe; color: #303c76; font: 12px/1.5 Consolas, "Courier New", monospace; }
+input:focus { outline: 2px solid #7288ef; outline-offset: 2px; }
+button { margin-top: 12px; padding: 9px 18px; border: 1px solid #4c63d2; border-radius: 7px; background: #4c63d2; color: #fff; cursor: pointer; font: 12px/1.5 "Segoe UI", "Microsoft YaHei", Arial, sans-serif; }
+button:hover { background: #3e53bd; }
+button:focus { outline: 2px solid #7288ef; outline-offset: 3px; }
+.address-help { margin: 10px 0 0; color: #646e80; font-size: 11px; }
+.ie-mode-note { margin: 24px 0 0; padding-top: 18px; border-top: 1px solid #e3e7ef; color: #646e80; font-size: 11px; }
+.notice-footer { margin: 23px 0 0; color: #70798b; font-size: 11px; text-align: center; }
+@media (max-width: 520px) {
+  body { padding: 25px 16px; }
+  .browser-notice { padding: 26px 22px; border-radius: 12px; }
+  h1 { font-size: 23px; }
+  .browser-options { font-size: 12px; }
+  .browser-options span { margin: 0 4px; }
+}

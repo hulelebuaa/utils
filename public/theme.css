@@ -1,0 +1,58 @@
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e0e3eb;
+  --heading: #f0f2f7;
+  --muted: #969eae;
+  --subtle: #b9c1d1;
+  --line: #30343e;
+  --bg: #141518;
+  --surface: #1d1f25;
+  --field: #17191f;
+  --soft: #252832;
+  --hover: #303544;
+  --accent: #5467c4;
+  --accent-hover: #5b6dcc;
+  --accent-soft: #2a314c;
+  --accent-ink: #b5c1ff;
+  --result: #202430;
+  --result-ink: #c7d0f8;
+  --sidebar: #191b20;
+  --sidebar-line: #2c3038;
+  --selected: #353d55;
+  --focus: #91a2fb;
+  --focus-ring: #91a2fb24;
+  --shadow: 0 2px 8px #0000000c;
+  --success: #90d6b2;
+  --success-bg: #20322c;
+  --danger: #f0afb8;
+  --danger-bg: #37272d;
+  --danger-line: #68434c;
+  --warning: #e0c183;
+  --warning-bg: #342d20;
+  --warning-line: #655536;
+  --code-bg: #151820;
+  --code-ink: #d5ddee;
+  --code-meta: #262c39;
+  --code-muted: #a9b7d3;
+  scrollbar-color: #4d5363 #141518;
+}
+html[data-theme="dark"] .bit-sign .bit-digits span { background: #3c2f29; color: #edbe9d; }
+html[data-theme="dark"] .bit-exponent .bit-digits span { background: #322d45; color: #cebef0; }
+html[data-theme="dark"] .bit-fraction .bit-digits span { background: #26334c; color: #bacff1; }
+
+/* Local calculation tools */
+.utility-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.utility-layout .card{min-width:0}.utility-field{display:flex;flex-direction:column;gap:8px;margin:16px 0;color:var(--subtle);font-size:13px}.utility-field input,.utility-field select,.utility-field textarea{width:100%;box-sizing:border-box}.utility-field textarea{resize:vertical;min-height:170px;font-family:monospace;line-height:1.65}.utility-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.utility-options{display:flex;flex-wrap:wrap;gap:16px;margin:18px 0}.utility-check{display:flex;align-items:center;gap:8px;font-size:13px}.utility-check input{width:auto}.utility-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}.utility-metric{padding:12px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}.utility-metric span{display:block;font-size:12px;opacity:.7;margin-bottom:6px}.utility-metric strong{font-family:monospace;font-size:15px}[hidden]{display:none!important}@media(max-width:1050px){.utility-layout{grid-template-columns:1fr}}@media(max-width:560px){.utility-grid,.utility-metrics{grid-template-columns:1fr}}
+
+.hexview-input-layout textarea{min-height:110px}.hexview-scroll{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--field)}.hexview-row{display:grid;grid-template-columns:9ch repeat(16,3ch) 18ch;grid-gap:3px;gap:3px;align-items:center;min-width:790px;font-family:monospace;font-size:13px;line-height:2.1}.hexview-address{color:var(--muted)}.hexview-ascii{white-space:pre;padding-left:10px;color:var(--subtle)}.hexview-byte{border:1px solid transparent;background:transparent;color:var(--ink);padding:0;min-width:0;min-height:28px;font:inherit;line-height:1.8;cursor:pointer;border-radius:4px}.hexview-byte:hover{background:var(--hover);border-color:var(--line)}.hexview-byte.selected{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}.hexview-byte:focus{outline:2px solid var(--focus);outline-offset:1px}.hexview-header{color:var(--muted);font-size:13px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}.hexview-header>span:not(:first-child):not(:last-child){text-align:center}.hexview-header>span:last-child{padding-left:10px}.hexview-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:1000px){.hexview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.hexview-metrics{grid-template-columns:1fr}}
+
+.hexview-view-actions{display:flex;flex-wrap:wrap;align-items:center;grid-gap:10px;gap:10px}.hexview-view-actions label{font-size:12px;color:var(--muted)}.hexview-view-actions select{width:auto;min-width:90px}.hexview-search-box{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:0 16px 8px;margin-top:16px}.hexview-search-box .utility-field{max-width:640px}.hexview-search-box .hexview-match-index{width:88px}.hexview-width-8 .hexview-row{grid-template-columns:9ch repeat(8,3ch) 10ch;min-width:430px}.hexview-width-16 .hexview-row{grid-template-columns:9ch repeat(16,3ch) 18ch;min-width:700px}.hexview-width-32 .hexview-row{grid-template-columns:9ch repeat(32,3ch) 34ch;min-width:1250px}.hexview-byte.search-hit{box-shadow:inset 0 -3px var(--accent);font-weight:bold}@media(max-width:650px){#tool-hexview .card-heading{flex-wrap:wrap;grid-gap:12px;gap:12px}.hexview-view-actions{width:100%}.hexview-view-actions .primary{margin-left:auto}}
+
+/* Fixed flex cells allow any row width without inline styles or a browser-specific grid. */
+.hexview-scroll .hexview-row{display:flex;flex-wrap:nowrap;min-width:0;grid-gap:0;gap:0}.hexview-scroll .hexview-row>*{flex:0 0 3ch;width:3ch;box-sizing:border-box;margin-right:3px}.hexview-scroll .hexview-row>:first-child{flex-basis:9ch;width:9ch}.hexview-scroll .hexview-row>:last-child{flex:0 0 auto;width:auto;margin-right:0}.hexview-custom-controls{display:flex;align-items:center;flex-wrap:wrap;grid-gap:8px;gap:8px}.hexview-custom-controls input{width:84px}.hexview-scroll{padding-right:20px}
+
+.hexview-copy-actions{display:flex;align-items:center;flex-wrap:wrap;grid-gap:12px;gap:12px}#hexview-copy-status{font-size:13px;color:var(--success);font-weight:500}
+
+/* Separate raw bytes from their ASCII interpretation in every row and header. */
+.hexview-scroll .hexview-ascii,.hexview-scroll .hexview-header>span:last-child{border-left:2px solid var(--line);margin-left:10px;padding-left:14px;align-self:stretch;display:flex;align-items:center;min-height:28px}
+
+.hexview-ascii-char{display:inline-block;flex:0 0 1ch;width:1ch;white-space:pre;text-align:center;align-self:stretch;line-height:28px}.hexview-ascii-char.selected{background:var(--accent-soft);color:var(--accent-ink);box-shadow:inset 0 1px var(--accent),inset 0 -1px var(--accent)}.hexview-ascii-char.search-hit{box-shadow:inset 0 -3px var(--accent);font-weight:bold}

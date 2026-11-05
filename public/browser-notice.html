@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>请更换浏览器 · DevBench</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./browser-notice.css">
+</head>
+<body>
+  <div class="notice-brand">DevBench <span>开发工具箱</span></div>
+  <div class="browser-notice" role="main">
+    <div class="notice-icon" aria-hidden="true">!</div>
+    <p class="notice-eyebrow">浏览器兼容性提示</p>
+    <h1>请使用其他浏览器打开</h1>
+    <p class="notice-description">检测到你正在使用 Internet Explorer（IE）或 IE 模式，当前浏览器无法运行 DevBench。</p>
+    <div class="browser-options">Microsoft Edge <span>/</span> Google Chrome <span>/</span> Firefox</div>
+    <p class="notice-instructions">请复制下面的地址，在以上任一浏览器中粘贴并打开。</p>
+    <label for="browser-address">工具箱地址</label>
+    <input id="browser-address" type="text" readonly spellcheck="false">
+    <button id="select-address" type="button">选中地址</button>
+    <p id="address-help" class="address-help" role="status" aria-live="polite">选中后按 Ctrl+C 复制，再到其他浏览器中按 Ctrl+V 粘贴。</p>
+    <p class="ie-mode-note">如果正在使用 Microsoft Edge 的 IE 模式，请退出 IE 模式后重新打开。</p>
+    <noscript><p>也可以在其他浏览器中打开启动窗口显示的本地地址。</p></noscript>
+  </div>
+  <p class="notice-footer">本地运行 · 数据留在你的设备上</p>
+  <script src="./browser-notice.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Runtime is isolated from the user's Python installation.
+docling==2.55.1
+docling-core==2.48.2
+docling-ibm-models==3.9.1
+docling-parse==4.7.2
+transformers==4.51.3
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+easyocr==1.7.2
+huggingface-hub==0.36.2

@@ -1,0 +1,32 @@
+DevBench offline engine third-party components
+
+Python: Astral python-build-standalone (CPython 3.12 Windows x64).
+Original licenses: engine/python/LICENSE.txt and bundled dependency notices.
+Source: https://github.com/astral-sh/python-build-standalone
+
+Python packages: see COMPONENTS.lock.json for names, versions, original download
+URLs and SHA-256 hashes. Package licenses and notices remain in each package's
+*.dist-info directory under engine/python/Lib/site-packages.
+
+Docling CodeFormulaV2 and TableFormer models:
+https://huggingface.co/ds4sd/CodeFormulaV2
+https://huggingface.co/ds4sd/docling-models
+License: Community Data License Agreement - Permissive - Version 2.0.
+Full license: CDLA-Permissive-2.0.txt. Original model cards remain beside weights.
+
+Docling layout heron model:
+https://huggingface.co/ds4sd/docling-layout-heron
+License: Apache-2.0. Full license: Apache-2.0.txt.
+
+EasyOCR CRAFT detector and simplified Chinese recognition weights:
+https://github.com/JaidedAI/EasyOCR
+License: Apache-2.0. Full license: Apache-2.0.txt.
+Weights: craft_mlt_25k.pth and zh_sim_g2.pth, unmodified.
+
+Microsoft Visual C++ Redistributable x64: original Microsoft installer, unmodified.
+Source: https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist
+Microsoft's license is provided by the original installer. This prerequisite
+is only executed if the packaged runtime import check fails.
+
+Browser libraries and notices: BROWSER-COMPONENTS.txt. Their original licenses
+are also embedded in DevBench.exe and served by the local application.
