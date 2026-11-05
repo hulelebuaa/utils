@@ -49,6 +49,7 @@
   --ink: #232936;
   --heading: #171d2b;
   --muted: #646e80;
+  --placeholder: #a0a8b8;
   --subtle: #586277;
   --line: #e3e7ef;
   --bg: #f6f7fb;
@@ -176,8 +177,7 @@ h2 span { color: var(--muted); font-size: 15px; font-weight: 400; }
 input, textarea, select { width: 100%; min-width: 0; padding: 10px 12px; background: var(--field); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); outline: none; transition: border-color .16s, box-shadow .16s; }
 input:hover, textarea:hover, select:hover { border-color: var(--muted); }
 input:focus, textarea:focus, select:focus { border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-ring); }
-input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; font-size: 12px; }
-#float-batch-input::placeholder { opacity: .6; }
+input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 1; font-size: 12px; font-weight: 400; }
 input[readonly], textarea[readonly] { background: var(--soft); color: var(--subtle); }
 textarea { min-height: 100px; resize: vertical; line-height: 1.85; }
 select { height: 42px; font-size: 12px; }
