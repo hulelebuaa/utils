@@ -58,19 +58,80 @@ html[data-theme="dark"] .bit-fraction .bit-digits span { background: #26334c; co
 
 .hexview-ascii-char{display:inline-block;flex:0 0 1ch;width:1ch;white-space:pre;text-align:center;align-self:stretch;line-height:28px}.hexview-ascii-char.selected{background:var(--accent-soft);color:var(--accent-ink);box-shadow:inset 0 1px var(--accent),inset 0 -1px var(--accent)}.hexview-ascii-char.search-hit{box-shadow:inset 0 -3px var(--accent);font-weight:bold}
 
-/* Keep import, navigation and inspection controls in compact, aligned groups. */
-#tool-hexview .hexview-input-layout{gap:16px;margin-top:16px;align-items:stretch}
-#tool-hexview .card{padding:20px}
-#tool-hexview .card-heading{margin-bottom:12px}
-#tool-hexview .quiet{line-height:1.6;margin:10px 0}
-#tool-hexview .utility-field{margin:12px 0}
-#tool-hexview .action-row{gap:8px;align-items:center;flex-wrap:wrap}
-#tool-hexview .hexview-view-actions{padding:12px;background:var(--field);border:1px solid var(--line);border-radius:8px;gap:12px 24px}
-.hexview-control-group{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-#tool-hexview .hexview-search-box{margin-top:12px;padding:4px 12px 8px}
-#tool-hexview .hexview-search-box .utility-field{max-width:none}
-#tool-hexview .hexview-scroll{margin:12px 0;max-height:65vh;overflow:auto}
-#tool-hexview .hexview-header{position:sticky;top:-12px;z-index:1;background:var(--field)}
-.hexconvert-card summary{cursor:pointer;font-weight:600}
-.hexconvert-fields{display:grid;grid-template-columns:minmax(180px,1fr) minmax(200px,2fr) auto;gap:16px;align-items:center}
-@media(max-width:700px){.hexconvert-fields{grid-template-columns:1fr;gap:0}#tool-hexview .card{padding:14px}.hexview-control-group{width:100%}}
+/* Compact HEX workspace: import, range, view and search stay close to the bytes. */
+#tool-hexview .card{padding:14px;margin-bottom:12px;border-radius:10px}
+#tool-hexview .space-top{margin-top:12px}
+#tool-hexview h2{font-size:14px;white-space:nowrap}
+#tool-hexview .card-heading{margin-bottom:8px;gap:8px}
+#tool-hexview .quiet{line-height:1.5;margin:6px 0;font-size:11px}
+#tool-hexview .utility-field{margin:6px 0;align-items:stretch;gap:5px}
+#tool-hexview label{justify-content:flex-start;font-weight:400;margin:0;font-size:11px;gap:6px}
+#tool-hexview .primary,#tool-hexview .secondary{min-height:32px;padding:5px 10px;font-size:11px;white-space:nowrap}
+#tool-hexview input,#tool-hexview select{height:32px;padding:5px 8px;font-size:12px}
+#tool-hexview .action-row{justify-content:flex-start;gap:6px;align-items:center;flex-wrap:wrap;margin:0}
+.hexview-import-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#tool-hexview .hexview-file-label{display:flex;flex:1;min-width:200px;flex-wrap:nowrap}
+#tool-hexview .hexview-file-label input{width:100%;min-width:0;flex:1;height:auto;padding:4px}
+.hexview-paste{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.hexview-paste summary,.hexconvert-card summary,.hexview-help summary{cursor:pointer;font-size:12px;color:var(--subtle)}
+#tool-hexview .hexview-paste textarea{min-height:64px;max-height:180px;line-height:1.5}
+.hexview-range-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+#tool-hexview .hexview-range-bar label{display:flex;align-items:center;flex-wrap:nowrap}
+#hexview-start{width:100px}#hexview-length{width:72px}#tool-hexview #hexview-endian{width:98px}
+#tool-hexview .hexview-view-actions{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0;padding:0;background:none;border:0}
+.hexview-control-group,.hexview-custom-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#tool-hexview .hexview-view-actions label{margin:0}
+#tool-hexview .hexview-view-actions select{width:92px;min-width:0}
+#tool-hexview .hexview-custom-controls input{width:64px}
+#tool-hexview .hexview-search-box{border:0;border-top:1px solid var(--line);border-radius:0;background:none;margin:0;padding:8px 0 0}
+.hexview-search-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+#tool-hexview .hexview-search-controls .utility-field{flex:1;min-width:170px;flex-direction:row;align-items:center;margin:0}
+#tool-hexview .hexview-search-controls .utility-field span{white-space:nowrap}
+#tool-hexview .hexview-search-controls .utility-field input{flex:1;min-width:100px}
+#tool-hexview .hexview-match-index{width:54px}
+#tool-hexview .hexview-scroll{margin:8px 0;max-height:65vh;overflow:auto;padding:8px}
+#tool-hexview .hexview-header{position:sticky;top:-8px;z-index:1;background:var(--field)}
+.hexview-copy-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#tool-hexview .hexview-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+#tool-hexview .utility-metric{padding:8px}#tool-hexview .utility-metric strong{font-size:13px}
+#tool-hexview #hexview-output{min-height:90px;max-height:180px}
+.hexconvert-fields{display:grid;grid-template-columns:minmax(160px,1fr) minmax(180px,2fr) auto;gap:10px;align-items:center}
+.hexview-help{padding:0 4px;margin:12px 0}
+@media(max-width:700px){.hexconvert-fields{grid-template-columns:1fr}.hexview-search-controls .action-row{width:100%}#tool-hexview .hexview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* View density settings live in the header, away from everyday byte operations. */
+#tool-hexview .primary svg,#tool-hexview .secondary svg{width:16px;height:16px;flex:0 0 16px}
+.hexview-settings{position:relative}
+#tool-hexview .hexview-settings>summary{display:flex;align-items:center;justify-content:center;list-style:none;cursor:pointer;width:32px;height:32px;padding:0}
+.hexview-settings>summary::-webkit-details-marker{display:none}
+.hexview-settings>summary::marker{content:''}
+.hexview-settings>summary:focus{outline:2px solid var(--focus);outline-offset:2px}
+.hexview-settings[open]>summary{color:var(--accent-ink);background:var(--accent-soft)}
+.hexview-settings-panel{position:absolute;top:calc(100% + 8px);right:0;width:280px;max-width:calc(100vw - 56px);padding:14px;z-index:5;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 8px 24px #0002}
+.hexview-settings-panel>strong{font-size:12px}
+#tool-hexview .hexview-settings-panel .hexview-view-actions{display:flex;flex-direction:column;align-items:stretch;margin:12px 0 0;gap:12px}
+.hexview-settings-panel .hexview-control-group{justify-content:space-between}
+.hexview-settings-panel .hexview-custom-controls{width:100%;padding-top:6px}
+#tool-hexview .hexview-settings-panel .hexview-custom-controls label{font-size:10px}
+#tool-hexview .hexview-paste .action-row{margin-top:8px}
+
+#tool-hexview .hexview-settings>summary{box-sizing:border-box;flex-shrink:0;overflow:visible;line-height:1}
+#tool-hexview .hexview-settings>summary svg{display:block;width:18px;height:18px;flex:none;overflow:visible}
+#tool-hexview .hexview-range-bar #hexview-download{margin-left:auto}
+#tool-hexview .hexview-range-bar #hexview-copy{margin-left:0}
+#tool-hexview .hexview-range-bar #hexview-copy-status:empty{display:none}
+
+/* A single accessible file input overlays the styled label, including keyboard focus. */
+#tool-hexview .hexview-file-label{position:relative;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:4px;gap:10px;overflow:hidden;cursor:pointer}
+#tool-hexview .hexview-file-label:hover{border-color:var(--accent)}
+#tool-hexview .hexview-file-label:focus-within{border-color:var(--focus);box-shadow:0 0 0 3px var(--focus-ring)}
+#tool-hexview .hexview-file-label input{position:absolute;inset:0;width:100%;height:100%;padding:0;opacity:0;cursor:pointer}
+#tool-hexview .hexview-file-button{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;padding:6px 10px;border-radius:5px;background:var(--accent-soft);color:var(--accent-ink);font-size:12px;font-weight:500}
+.hexview-file-button svg{width:16px;height:16px}
+#tool-hexview .hexview-filename{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted)}
+
+/* Give the export action its own quiet teal treatment. */
+#tool-hexview #hexview-download{background:#e6f5f1;border-color:#b7dfd4;color:#19735e}
+#tool-hexview #hexview-download:hover:not(:disabled){background:#d4eee6;border-color:#8dcaba;color:#105744}
+html[data-theme="dark"] #tool-hexview #hexview-download{background:#193b35;border-color:#315e54;color:#9cddc9}
+html[data-theme="dark"] #tool-hexview #hexview-download:hover:not(:disabled){background:#234d43;border-color:#487e6e;color:#c0f0df}

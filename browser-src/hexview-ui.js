@@ -28,7 +28,7 @@
       matches=found;matchLength=pattern.length;if(!matches.length){$('hexview-search-status').textContent='共 0 处匹配';return;}for(const id of ['search-prev','search-next','search-jump'])$('hexview-'+id).disabled=false;locateMatch(0);
     }catch(e){if(token!==searchToken)return;clearSearch('无法查询：'+e.message);throw e;}
   }
-  function clear(){++renderToken;++selectionToken;sourceFile=null;clearSearch();$('hexview-copy-status').textContent='';bytes=new Uint8Array();page=0;start=anchor=0;length=1;$('hexview-grid').replaceChildren();$('hexview-values').replaceChildren();$('hexview-output').value='';$('hexview-start').value='0';$('hexview-length').value='1';$('hexview-page').textContent='尚未载入报文';$('hexview-status').textContent='粘贴 HEX 或导入二进制文件开始查看';for(const id of ['prev','next','select','jump','copy','download'])$('hexview-'+id).disabled=true;}
+  function clear(){$('hexview-filename').textContent='未选择文件';$('hexview-filename').removeAttribute('title');++renderToken;++selectionToken;sourceFile=null;clearSearch();$('hexview-copy-status').textContent='';bytes=new Uint8Array();page=0;start=anchor=0;length=1;$('hexview-grid').replaceChildren();$('hexview-values').replaceChildren();$('hexview-output').value='';$('hexview-start').value='0';$('hexview-length').value='1';$('hexview-page').textContent='尚未载入报文';$('hexview-status').textContent='粘贴 HEX 或导入二进制文件开始查看';for(const id of ['prev','next','select','jump','copy','download'])$('hexview-'+id).disabled=true;}
   async function updateSelection(){
     if(!bytes.length)return;
     $('hexview-copy-status').textContent='';
@@ -64,7 +64,7 @@
   on('hexview-parse','click',()=>{++loadToken;clear();load(H.parse($('hexview-input').value),'HEX 文本');});
   on('hexview-input','input',()=>{++loadToken;$('hexview-file').value='';clear();});
   on('hexview-file','change',async()=>{
-    const token=++loadToken,file=$('hexview-file').files[0];clear();$('hexview-input').value='';if(!file)return;
+    const token=++loadToken,file=$('hexview-file').files[0];clear();$('hexview-input').value='';if(!file)return;$('hexview-filename').textContent=file.name;$('hexview-filename').title=file.name;
     $('hexview-status').textContent='正在读取 '+file.name;
     try{if(file.slice){if(!file.size)throw Error('文件为空。');sourceFile=file;bytes={length:file.size};for(const id of ['select','jump','copy','download'])$('hexview-'+id).disabled=false;$('hexview-status').textContent=file.name+' · '+file.size+' 字节 · 按页读取';await render();}else{const buffer=await file.arrayBuffer();if(token!==loadToken)return;load(new Uint8Array(buffer),file.name);}}catch(e){if(token!==loadToken)return;clear();throw e;}
   });
@@ -106,5 +106,11 @@
     e.preventDefault();U.safely(copySelected)();
   });
   on('hexview-download','click',()=>{H.range(bytes,start,length);U.download(sourceFile?sourceFile.slice(start,start+length):bytes.slice(start,start+length),'selection-'+start.toString(16).toUpperCase()+'.bin');});
+  const settings=document.querySelector('.hexview-settings');
+  document.addEventListener('pointerdown',e=>{if(settings.open&&!settings.contains(e.target))settings.open=false;});
+  // Mouse fallback also covers the older supported browsers without Pointer Events.
+  document.addEventListener('mousedown',e=>{if(settings.open&&!settings.contains(e.target))settings.open=false;});
+  settings.addEventListener('focusout',()=>{setTimeout(()=>{if(settings.open&&!settings.contains(document.activeElement))settings.open=false;},0);});
+  settings.addEventListener('keydown',e=>{if(e.key==='Escape'){settings.open=false;settings.querySelector('summary').focus();e.preventDefault();}});
   clear();
 })();

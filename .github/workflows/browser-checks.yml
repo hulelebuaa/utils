@@ -35,3 +35,25 @@ jobs:
             git commit -m "Build verified browser assets"
             git push
           fi
+      - name: Build Windows minimal offline update
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          GOAMD64: v1
+          CGO_ENABLED: '0'
+        run: |
+          version=$(node -p "require('./package.json').version")
+          mkdir -p "release/DevBench-${version}-windows-offline-update"
+          go build -trimpath -ldflags="-s -w -X main.offlineDistribution=1" -o "release/DevBench-${version}-windows-offline-update/DevBench.exe" .
+          python3 scripts/package-browser-update.py
+          cd release
+          sha256sum "DevBench-${version}-windows-offline-update.zip" > "DevBench-${version}-windows-offline-update.zip.sha256"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: windows-minimal-offline-update
+          path: |
+            release/*-windows-offline-update.zip
+            release/*-windows-offline-update.zip.sha256
+          retention-days: 7
