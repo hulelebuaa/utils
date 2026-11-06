@@ -20,13 +20,13 @@ w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder; w.Blob = Blob; w.File 
 Object.defineProperty(w,'isSecureContext',{value:true});
 let clipboard=''; Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async text=>{clipboard=text;}}});
 w.URL.createObjectURL = blob=>{const key='blob:local-'+blobs.size;blobs.set(key,blob);return key;}; w.URL.revokeObjectURL=()=>{};
-w.HTMLAnchorElement.prototype.click=function(){console.log('download',this.download,this.href,blobs.get(this.href).size);downloads.push({name:this.download,blob:blobs.get(this.href)});};
+w.HTMLAnchorElement.prototype.click=function(){downloads.push({name:this.download,blob:blobs.get(this.href)});};
 class OfflineWorker {
   constructor(file) {
     this.terminated=false; this.onmessage=null; this.onerror=null;
     const context = {TextEncoder,TextDecoder,Uint8Array,Uint32Array,Int32Array,DataView,ArrayBuffer,Blob,setTimeout,clearTimeout};
     context.self=context;
-    context.postMessage=data=>{if(data.blob)data.blob.text().then(t=>console.log('worker output',file,data.blob.size,t.slice(0,40)));return setImmediate(()=>{if(!this.terminated && this.onmessage)this.onmessage({data});});};
+    context.postMessage=data=>setImmediate(()=>{if(!this.terminated && this.onmessage)this.onmessage({data});});
     context.importScripts=(...files)=>files.forEach(name=>vm.runInContext(fs.readFileSync(path.join(root,name),'utf8'),this.context,{filename:name}));
     this.context=vm.createContext(context);
     vm.runInContext(fs.readFileSync(path.join(root,path.basename(file)),'utf8'),this.context,{filename:file});
@@ -94,7 +94,7 @@ async function waitFor(predicate){const deadline=Date.now()+5000;while(!predicat
   assert.equal($('hexview-start').value,'0x800000');click('hexview-download');assert.deepEqual(Array.from(new Uint8Array(await downloads.at(-1).blob.arrayBuffer())),[0,1,2]);
   Object.defineProperty($('hexconvert-file'),'files',{configurable:true,value:[new File(['00 0x01 FF'],'bytes.hex')]});click('hexconvert-run');await waitFor(()=>$('hexconvert-status').textContent.includes('转换完成'));
   assert.equal(downloads.at(-1).name,'bytes.bin');assert.deepEqual(Array.from(new Uint8Array(await downloads.at(-1).blob.arrayBuffer())),[0,1,255]);
-  console.log('conversion before switch', $('hexconvert-run').disabled, $('hexconvert-status').textContent, downloads.at(-1).name);select('hexconvert-direction','to-hex');Object.defineProperty($('hexconvert-file'),'files',{configurable:true,value:[new File([new Uint8Array([0,1,255])],'bytes.bin')]});console.log('conversion before click', $('hexconvert-direction').value, $('hexconvert-run').disabled, $('hexconvert-status').textContent);click('hexconvert-run');console.log('conversion after click', $('hexconvert-run').disabled, $('hexconvert-status').textContent);await waitFor(()=>$('hexconvert-run').disabled===false);console.log('conversion after wait', $('hexconvert-status').textContent, downloads.at(-1).name, $('error-banner').textContent);assert.ok($('hexconvert-status').textContent.includes('转换完成'),$('hexconvert-status').textContent+' | '+$('error-banner').textContent);assert.equal(await downloads.at(-1).blob.text(),'00 01 FF');
+  select('hexconvert-direction','to-hex');Object.defineProperty($('hexconvert-file'),'files',{configurable:true,value:[new File([new Uint8Array([0,1,255])],'bytes.bin')]});click('hexconvert-run');await waitFor(()=>$('hexconvert-run').disabled===false);assert.ok($('hexconvert-status').textContent.includes('转换完成'),$('hexconvert-status').textContent);assert.equal(downloads.at(-1).name,'bytes.hex');assert.equal(await downloads.at(-1).blob.text(),'00 01 FF');
   click('hexview-clear');assert.equal($('hexview-grid').children.length,0);assert.equal($('hexview-copy').disabled,true);
   for(const key of ['batchtext','scaling','subnet','statistics']) {w.location.hash='#'+key;w.dispatchEvent(new w.Event('hashchange'));assert.equal($('tool-'+key).hidden,false);click(key+'-example');await tick();assert.ok($(key+'-output').value);assert.equal($(key+'-copy').disabled,false);click(key+'-copy');await tick();assert.equal(clipboard,$(key+'-output').value);click(key+'-download');assert.equal(downloads.at(-1).name,'DevBench-'+key+'.txt');}
   assert.equal($('batchtext-output').value,'apple\nbanana\norange');

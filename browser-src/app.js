@@ -786,7 +786,9 @@ on('hexconvert-run', 'click', function () {
       $('hexconvert-status').textContent = '正在转换 ' + Math.round(progress * 100) + '%';
     });
   }).then(function (result) {
-    var link = $('hexconvert-download');
+    var previous = $('hexconvert-download'), link = previous.cloneNode(false);
+    link.textContent = previous.textContent;
+    previous.parentNode.replaceChild(link, previous);
     hexconvertURL = URL.createObjectURL(result.blob);
     link.href = hexconvertURL;
     link.download = file.name.replace(/\.[^.]*$/, '') + (mode === 'to-bin' ? '.bin' : '.hex');
