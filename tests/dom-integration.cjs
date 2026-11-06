@@ -20,13 +20,13 @@ w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder; w.Blob = Blob; w.File 
 Object.defineProperty(w,'isSecureContext',{value:true});
 let clipboard=''; Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async text=>{clipboard=text;}}});
 w.URL.createObjectURL = blob=>{const key='blob:local-'+blobs.size;blobs.set(key,blob);return key;}; w.URL.revokeObjectURL=()=>{};
-w.HTMLAnchorElement.prototype.click=function(){downloads.push({name:this.download,blob:blobs.get(this.href)});};
+w.HTMLAnchorElement.prototype.click=function(){console.log('download',this.download,this.href,blobs.get(this.href).size);downloads.push({name:this.download,blob:blobs.get(this.href)});};
 class OfflineWorker {
   constructor(file) {
     this.terminated=false; this.onmessage=null; this.onerror=null;
     const context = {TextEncoder,TextDecoder,Uint8Array,Uint32Array,Int32Array,DataView,ArrayBuffer,Blob,setTimeout,clearTimeout};
     context.self=context;
-    context.postMessage=data=>setImmediate(()=>{if(!this.terminated && this.onmessage)this.onmessage({data});});
+    context.postMessage=data=>{if(data.blob)data.blob.text().then(t=>console.log('worker output',file,data.blob.size,t.slice(0,40)));return setImmediate(()=>{if(!this.terminated && this.onmessage)this.onmessage({data});});};
     context.importScripts=(...files)=>files.forEach(name=>vm.runInContext(fs.readFileSync(path.join(root,name),'utf8'),this.context,{filename:name}));
     this.context=vm.createContext(context);
     vm.runInContext(fs.readFileSync(path.join(root,path.basename(file)),'utf8'),this.context,{filename:file});
