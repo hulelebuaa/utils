@@ -14,7 +14,7 @@ for(const file of ['browser-src/app.js','public/app.js']){
   const handlers={},nodes={},urls=new Map(),revoked=[];let id=0,fail=false;
   for(const name of ['hexconvert-run','hexconvert-file','hexconvert-direction','hexconvert-download','hexconvert-status'])nodes[name]={disabled:false,hidden:true,textContent:'',removeAttribute(name){delete this[name];}};
   nodes['hexconvert-file'].files=[{name:'sample.bin'}];nodes['hexconvert-direction'].value='to-hex';
-  nodes['hexconvert-download'].click=()=>{assert.ok(nodes['hexconvert-download'].href);throw Error('automatic download blocked');};
+  nodes['hexconvert-download'].click=()=>{assert.equal(nodes['hexconvert-run'].disabled,false,'completion must restore controls before exposing the download');assert.ok(nodes['hexconvert-download'].href);throw Error('automatic download blocked');};
   const ctx={$:name=>nodes[name],on:(name,event,fn)=>handlers[name+event]=fn,window:{addEventListener:()=>{}},URL:{createObjectURL:blob=>{const url='blob:'+ ++id;urls.set(url,blob);return url;},revokeObjectURL:url=>revoked.push(url)},runFileJob:async()=>{if(fail)throw Error('read failed');return {blob:new Blob(['00 01 FF']),count:3};},Promise};
   vm.runInNewContext(source.slice(source.indexOf('var hexconvertURL = null;')),ctx);
   await handlers['hexconvert-runclick']();

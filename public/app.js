@@ -2052,10 +2052,11 @@ on('hexconvert-run', 'click', function () {
     link.href = hexconvertURL;
     link.download = file.name.replace(/\.[^.]*$/, '') + (mode === 'to-bin' ? '.bin' : '.hex');
     link.hidden = false;
+    restore();
     $('hexconvert-status').textContent = '转换完成，文件已生成 · ' + result.count + ' 字节。若未自动下载，请点击“下载转换文件”。';
     // This persistent, attached link also allows a direct user-initiated retry.
     try { link.click(); } catch (_) { /* The visible link remains available. */ }
-  }).then(function () { restore(); }, function (e) {
+  }).catch(function (e) {
     clearHexconvertDownload();
     $('hexconvert-status').textContent = '转换失败：' + e.message;
     restore();
