@@ -47,7 +47,6 @@
   });
   document.addEventListener('DOMContentLoaded', apply);
   apply();
-
   function detectFlexGap() {
     var probe = document.createElement('div');
     probe.style.cssText = 'position:absolute;left:-9999px;display:flex;flex-direction:column;row-gap:1px;padding:0;border:0;';

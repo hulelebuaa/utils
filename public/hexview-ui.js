@@ -210,15 +210,26 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
   function prepareLegacyCopy() {
     legacyCopy = null;
     if (navigator.clipboard && window.isSecureContext) return;
-    var data = bytes, from = start, count = length, token = selectionToken;
+    var data = bytes,
+      from = start,
+      count = length,
+      token = selectionToken;
     $('hexview-copy').disabled = true;
     function ready(chunk) {
       if (token !== selectionToken || bytes !== data || start !== from || length !== count) return;
-      legacyCopy = {data:data, from:from, count:count, text:C.bytesHex(chunk)};
+      legacyCopy = {
+        data: data,
+        from: from,
+        count: count,
+        text: C.bytesHex(chunk)
+      };
       $('hexview-copy').disabled = false;
       $('hexview-copy-status').textContent = '';
     }
-    if (!sourceFile) { ready(bytes.subarray(from, from + count)); return; }
+    if (!sourceFile) {
+      ready(bytes.subarray(from, from + count));
+      return;
+    }
     $('hexview-copy-status').textContent = '正在准备选区 HEX…';
     read(from, from + count).then(ready).catch(function () {
       if (token === selectionToken && bytes === data) $('hexview-copy-status').textContent = '选区读取失败，请重新应用选区';
@@ -634,7 +645,9 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
   function copySelected() {
     if ($('hexview-copy').disabled || !bytes.length) throw Error('请先应用有效的字节选区。');
     H.range(bytes, start, length);
-    var data = bytes, from = start, count = length;
+    var data = bytes,
+      from = start,
+      count = length;
     $('hexview-copy-status').textContent = '正在复制…';
     function failed(e) {
       if (bytes === data) $('hexview-copy-status').textContent = '复制失败，请重试';
@@ -650,9 +663,13 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
       } else if (!sourceFile) {
         pending = U.copy(C.bytesHex(bytes.subarray(from, from + count)));
       } else {
-        pending = read(from, from + count).then(function (chunk) { return U.copy(C.bytesHex(chunk)); });
+        pending = read(from, from + count).then(function (chunk) {
+          return U.copy(C.bytesHex(chunk));
+        });
       }
-    } catch (e) { return failed(e); }
+    } catch (e) {
+      return failed(e);
+    }
     return Promise.resolve(pending).then(function () {
       var message = '已复制 ' + count + ' 字节 HEX';
       U.toast(message, 'copy-success');

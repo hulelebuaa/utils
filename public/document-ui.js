@@ -59,7 +59,8 @@ function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length)
   function script(path, type) {
     if (!scripts.has(path)) scripts.set(path, new Promise((resolve, reject) => {
       var element = document.createElement('script');
-      element.src = path; if (type) element.type = type;
+      element.src = path;
+      if (type) element.type = type;
       element.onload = resolve;
       element.onerror = () => {
         scripts.delete(path);
@@ -360,7 +361,9 @@ function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length)
   }
   function pdfViewport(page) {
     // Bundled PDF.js 2.0 expects a number; later versions expect an options object.
-    return page.getViewport(/^2\.0\./.test(pdfModule.version) ? 1 : {scale:1});
+    return page.getViewport(/^2\.0\./.test(pdfModule.version) ? 1 : {
+      scale: 1
+    });
   }
   function loadPdfModule() {
     function compatible() {
@@ -386,14 +389,14 @@ function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length)
         case 0:
           checkAbort(signal);
           if (pdfModule) {
-            _context4.n = 4;
+            _context4.n = 2;
             break;
           }
           _context4.n = 1;
           return _awaitAsyncGenerator(loadPdfModule());
         case 1:
           pdfModule = _context4.v;
-        case 4:
+        case 2:
           checkAbort(signal);
           task = pdfModule.getDocument({
             isEvalSupported: false,
@@ -413,35 +416,35 @@ function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length)
           signal.addEventListener('abort', abort, {
             once: true
           });
-          _context4.p = 5;
-          _context4.n = 6;
+          _context4.p = 3;
+          _context4.n = 4;
           return _awaitAsyncGenerator(task.promise);
-        case 6:
+        case 4:
           pdf = _context4.v;
           checkAbort(signal);
           if (!(pdf.numPages > D.limits.pages)) {
-            _context4.n = 7;
+            _context4.n = 5;
             break;
           }
           throw new Error('PDF 最多支持 500 页，请拆分后重试。');
-        case 7:
+        case 5:
           pages = [], empty = [], warnings = ['PDF 按文本位置提取；分栏、表格、公式和阅读顺序可能需要手动整理，图片不导出。'];
           length = 0;
           number = 1;
-        case 8:
+        case 6:
           if (!(number <= pdf.numPages)) {
-            _context4.n = 12;
+            _context4.n = 10;
             break;
           }
           checkAbort(signal);
           progress(`读取 PDF 第 ${number} / ${pdf.numPages} 页`);
-          _context4.n = 9;
+          _context4.n = 7;
           return _awaitAsyncGenerator(pdf.getPage(number));
-        case 9:
+        case 7:
           page = _context4.v;
-          _context4.n = 10;
+          _context4.n = 8;
           return _awaitAsyncGenerator(page.getTextContent());
-        case 10:
+        case 8:
           content = _context4.v;
           checkAbort(signal);
           markdown = D.pdfPageToMarkdown(content, pdfViewport(page), options.headings);
@@ -451,60 +454,60 @@ function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length)
           pages.push(text);
           length += text.length;
           if (!(length > D.limits.outputChars)) {
-            _context4.n = 11;
+            _context4.n = 9;
             break;
           }
           throw new Error('转换结果超过 4 Mi 字符，请拆分 PDF 后重试。');
-        case 11:
+        case 9:
           number++;
-          _context4.n = 8;
+          _context4.n = 6;
           break;
-        case 12:
+        case 10:
           if (!(empty.length === pdf.numPages)) {
-            _context4.n = 13;
+            _context4.n = 11;
             break;
           }
           throw new Error('未提取到文字：这可能是扫描 PDF 或缺少文字映射的文档，需要先执行 OCR。');
-        case 13:
+        case 11:
           if (empty.length) warnings.push(`第 ${empty.slice(0, 40).join('、')}${empty.length > 40 ? ' 等' : ''} 页没有提取到文字，可能需要 OCR；这些页面的内容未转换。`);
           return _context4.a(2, {
             markdown: D.checkedOutput(pages.join(options.pages ? '\n\n---\n\n' : '\n\n').trim() + '\n'),
             assets: [],
             warnings
           });
-        case 14:
-          _context4.p = 14;
+        case 12:
+          _context4.p = 12;
           _t3 = _context4.v;
           if (!signal.aborted) {
-            _context4.n = 15;
+            _context4.n = 13;
             break;
           }
           throw signal.reason || abortError();
-        case 15:
+        case 13:
           if (!(_t3.name === 'PasswordException')) {
-            _context4.n = 16;
+            _context4.n = 14;
             break;
           }
           throw new Error('PDF 受密码保护，请先解密后重试。');
-        case 16:
+        case 14:
           if (!['InvalidPDFException', 'UnknownErrorException'].includes(_t3.name)) {
-            _context4.n = 17;
+            _context4.n = 15;
             break;
           }
           throw new Error('无法读取 PDF，文件可能已损坏或使用了不受支持的格式。');
-        case 17:
+        case 15:
           throw _t3;
-        case 18:
-          _context4.p = 18;
+        case 16:
+          _context4.p = 16;
           signal.removeEventListener('abort', abort);
-          _context4.n = 19;
+          _context4.n = 17;
           return _awaitAsyncGenerator(task.destroy());
-        case 19:
-          return _context4.f(18);
-        case 20:
+        case 17:
+          return _context4.f(16);
+        case 18:
           return _context4.a(2);
       }
-    }, null, null, [[5, 14, 18, 20]], Promise);
+    }, null, null, [[3, 12, 16, 18]], Promise);
   }
   function convertEntry(entry, options, signal) {
     var ext, _buffer, buffer, result, converted, decoded, warnings, _result, markdown;
