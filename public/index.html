@@ -12,6 +12,7 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./theme.css">
+  <link rel="stylesheet" href="./layout-compat.css">
   <script src="./core.js" defer></script><script src="./extras.js" defer></script><script src="./canid.js" defer></script><script src="./document-core.js" defer></script><script src="./document-html.js" defer></script><script src="./document-local.js" defer></script><script src="./utilities.js" defer></script><script src="./hexview.js" defer></script><script src="./app.js" defer></script><script src="./hexview-ui.js" defer></script><script src="./utilities-ui.js" defer></script><script src="./canid-ui.js" defer></script><script src="./document-ui.js" defer></script>
 </head>
 <body>
@@ -99,7 +100,7 @@
       </div>
     </nav>
     <p id="tool-search-empty" class="search-empty" hidden>没有找到匹配的工具</p>
-    <div class="sidebar-footer"><span><i class="local-dot"></i>数据仅在本地处理</span><span>v1.12.7</span></div>
+    <div class="sidebar-footer"><span><i class="local-dot"></i>数据仅在本地处理</span><span>v1.12.8</span></div>
   </aside>
   <div class="workspace">
     <header class="topbar"><div class="breadcrumb"><svg><use href="#i-grid"/></svg><span>工作空间</span><span class="slash">/</span><strong id="breadcrumb">浮点数转换</strong></div><div class="topbar-actions"><span class="local-badge"><i></i>离线可用</span><label class="theme-control" for="theme-choice"><svg aria-hidden="true"><use href="#i-theme"/></svg><select id="theme-choice" aria-label="界面主题"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">暗黑</option></select></label></div></header>
@@ -295,7 +296,7 @@
   </article>
   <details class="card hexconvert-card" open><summary>HEX 文本文件 ↔ 二进制文件</summary>
     <div class="hexconvert-fields"><label class="utility-field" for="hexconvert-direction"><span>转换方向</span><select id="hexconvert-direction"><option value="to-bin">HEX 文本 → 二进制 .bin</option><option value="to-hex">二进制 → HEX 文本 .hex</option></select></label><label class="utility-field" for="hexconvert-file"><span>选择源文件</span><input type="file" id="hexconvert-file"></label><button class="primary" id="hexconvert-run">转换并下载</button></div>
-    <p class="quiet">直接下载转换文件，不展示内容。HEX 使用纯字节文本，支持 0x 前缀与常见分隔符，不支持 Intel HEX 记录。</p><p id="hexconvert-status" class="quiet" role="status"></p>
+    <p class="quiet">转换完成后自动下载；若未开始下载，可点击下方“下载转换文件”。不展示文件内容。HEX 使用纯字节文本，支持 0x 前缀与常见分隔符，不支持 Intel HEX 记录。</p><p id="hexconvert-status" class="quiet" role="status"></p><a id="hexconvert-download" class="primary" hidden>下载转换文件</a>
   </details>
   <details class="hexview-help" open><summary>操作与格式说明</summary><p class="quiet">单击字节选择，Shift+单击扩展范围；Ctrl+C / ⌘C 复制选区 HEX。偏移与长度支持十进制或 0x 前缀。查询整个文件，包含重叠匹配，Enter 执行查找。字节序只影响数值解释。二进制文件按页读取，无大小限制；粘贴 HEX 最多解码 4 MiB，不支持 hexdump 偏移列或 Intel HEX 记录。选区文本仅预览前 4096 字节，所有数值从选区起点读取。</p></details>
 </section>

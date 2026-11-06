@@ -56,10 +56,10 @@ function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length)
   function bind(id, event, fn) {
     $(id).addEventListener(event, safely(fn));
   }
-  function script(path) {
+  function script(path, type) {
     if (!scripts.has(path)) scripts.set(path, new Promise((resolve, reject) => {
       var element = document.createElement('script');
-      element.src = path;
+      element.src = path; if (type) element.type = type;
       element.onload = resolve;
       element.onerror = () => {
         scripts.delete(path);
@@ -358,6 +358,27 @@ function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length)
     }
     render();
   }
+  function pdfViewport(page) {
+    // Bundled PDF.js 2.0 expects a number; later versions expect an options object.
+    return page.getViewport(/^2\.0\./.test(pdfModule.version) ? 1 : {scale:1});
+  }
+  function loadPdfModule() {
+    function compatible() {
+      return script('./vendor/pdf-compat/pdf.js').then(function () {
+        var module = window.pdfjsLib;
+        module.GlobalWorkerOptions.workerSrc = './vendor/pdf-compat/pdf.worker.js';
+        return module;
+      });
+    }
+    if (typeof Map.prototype.getOrInsertComputed !== 'function' || typeof Uint8Array.prototype.toHex !== 'function') return compatible();
+    if (/Firefox\/(?:[1-5]?[0-9])\./.test(navigator.userAgent) || /Chrome\/(?:[1-8]?[0-9])\./.test(navigator.userAgent)) return compatible();
+    // Load the ES module without eval so the local server's strict CSP is respected.
+    return script('./vendor/pdf/pdf.mjs', 'module').then(function () {
+      var module = window.pdfjsLib;
+      module.GlobalWorkerOptions.workerSrc = './vendor/pdf/pdf.worker.mjs';
+      return module;
+    }).catch(compatible);
+  }
   function convertPdf(buffer, options, signal, progress) {
     var task, abort, pdf, pages, empty, warnings, length, number, page, content, markdown, text, _t3;
     return _regeneratorAsync(function (_context4) {
@@ -368,23 +389,10 @@ function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length)
             _context4.n = 4;
             break;
           }
-          if (!(/Firefox\/(?:[1-5]?[0-9])\./.test(navigator.userAgent) || /Chrome\/(?:[1-8]?[0-9])\./.test(navigator.userAgent))) {
-            _context4.n = 2;
-            break;
-          }
           _context4.n = 1;
-          return _awaitAsyncGenerator(script('./vendor/pdf-compat/pdf.js'));
+          return _awaitAsyncGenerator(loadPdfModule());
         case 1:
-          pdfModule = window.pdfjsLib;
-          pdfModule.GlobalWorkerOptions.workerSrc = './vendor/pdf-compat/pdf.worker.js';
-          _context4.n = 4;
-          break;
-        case 2:
-          _context4.n = 3;
-          return _awaitAsyncGenerator(new Function('return import("./vendor/pdf/pdf.mjs")')());
-        case 3:
           pdfModule = _context4.v;
-          pdfModule.GlobalWorkerOptions.workerSrc = './vendor/pdf/pdf.worker.mjs';
         case 4:
           checkAbort(signal);
           task = pdfModule.getDocument({
@@ -436,9 +444,7 @@ function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length)
         case 10:
           content = _context4.v;
           checkAbort(signal);
-          markdown = D.pdfPageToMarkdown(content, page.getViewport({
-            scale: 1
-          }), options.headings);
+          markdown = D.pdfPageToMarkdown(content, pdfViewport(page), options.headings);
           page.cleanup();
           if (!markdown.trim()) empty.push(number);
           text = options.pages ? `<!-- 第 ${number} 页 -->\n\n${markdown}` : markdown;

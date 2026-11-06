@@ -28,12 +28,32 @@
       matches=found;matchLength=pattern.length;if(!matches.length){$('hexview-search-status').textContent='共 0 处匹配';return;}for(const id of ['search-prev','search-next','search-jump'])$('hexview-'+id).disabled=false;locateMatch(0);
     }catch(e){if(token!==searchToken)return;clearSearch('无法查询：'+e.message);throw e;}
   }
-  function clear(){$('hexview-filename').textContent='未选择文件';$('hexview-filename').removeAttribute('title');++renderToken;++selectionToken;sourceFile=null;clearSearch();$('hexview-copy-status').textContent='';bytes=new Uint8Array();page=0;start=anchor=0;length=1;$('hexview-grid').replaceChildren();$('hexview-values').replaceChildren();$('hexview-output').value='';$('hexview-start').value='0';$('hexview-length').value='1';$('hexview-page').textContent='尚未载入报文';$('hexview-status').textContent='粘贴 HEX 或导入二进制文件开始查看';for(const id of ['prev','next','select','jump','copy','download'])$('hexview-'+id).disabled=true;}
+  function clear(){legacyCopy = null;
+    $('hexview-filename').textContent='未选择文件';$('hexview-filename').removeAttribute('title');++renderToken;++selectionToken;sourceFile=null;clearSearch();$('hexview-copy-status').textContent='';bytes=new Uint8Array();page=0;start=anchor=0;length=1;$('hexview-grid').replaceChildren();$('hexview-values').replaceChildren();$('hexview-output').value='';$('hexview-start').value='0';$('hexview-length').value='1';$('hexview-page').textContent='尚未载入报文';$('hexview-status').textContent='粘贴 HEX 或导入二进制文件开始查看';for(const id of ['prev','next','select','jump','copy','download'])$('hexview-'+id).disabled=true;}
+  var legacyCopy = null;
+  function prepareLegacyCopy() {
+    legacyCopy = null;
+    if (navigator.clipboard && window.isSecureContext) return;
+    var data = bytes, from = start, count = length, token = selectionToken;
+    $('hexview-copy').disabled = true;
+    function ready(chunk) {
+      if (token !== selectionToken || bytes !== data || start !== from || length !== count) return;
+      legacyCopy = {data:data, from:from, count:count, text:C.bytesHex(chunk)};
+      $('hexview-copy').disabled = false;
+      $('hexview-copy-status').textContent = '';
+    }
+    if (!sourceFile) { ready(bytes.subarray(from, from + count)); return; }
+    $('hexview-copy-status').textContent = '正在准备选区 HEX…';
+    read(from, from + count).then(ready).catch(function () {
+      if (token === selectionToken && bytes === data) $('hexview-copy-status').textContent = '选区读取失败，请重新应用选区';
+    });
+  }
   async function updateSelection(){
     if(!bytes.length)return;
     $('hexview-copy-status').textContent='';
     $('hexview-copy').disabled=false;$('hexview-download').disabled=false;
     const token=++selectionToken,from=start,count=length,little=$('hexview-endian').value==='little';
+    prepareLegacyCopy();
     const head=sourceFile?await read(from,from+Math.min(count,4096)):null;
     if(token!==selectionToken)return;
     const result=head?H.inspect(head,0,head.length,little):H.inspect(bytes,from,count,little);
@@ -90,12 +110,33 @@
   on('hexview-search-jump','click',()=>{const n=H.offset($('hexview-match-index').value);if(n<1||n>matches.length)throw Error('匹配序号必须在 1–'+matches.length+' 内。');locateMatch(n-1);});
   on('hexview-endian','change',updateSelection);
   on('hexview-grid','click',e=>{const b=e.target.closest('[data-offset]');if(!b)return;const n=Number(b.dataset.offset);if(e.shiftKey){start=Math.min(anchor,n);length=Math.abs(anchor-n)+1;}else{start=anchor=n;length=1;}updateSelection();});
-  async function copySelected(){
-    if($('hexview-copy').disabled||!bytes.length)throw Error('请先应用有效的字节选区。');
-    H.range(bytes,start,length);const data=bytes,from=start,count=length;
-    $('hexview-copy-status').textContent='正在复制…';U.toast('正在复制…');
-    try{await U.copy(C.bytesHex(await read(from,from+count)));const message='已复制 '+count+' 字节 HEX';U.toast(message);if(bytes===data&&start===from&&length===count)$('hexview-copy-status').textContent=message;}
-    catch(e){if(bytes===data)$('hexview-copy-status').textContent='复制失败，请重试';U.toast('复制失败，请重试');throw e;}
+  function copySelected() {
+    if ($('hexview-copy').disabled || !bytes.length) throw Error('请先应用有效的字节选区。');
+    H.range(bytes, start, length);
+    var data = bytes, from = start, count = length;
+    $('hexview-copy-status').textContent = '正在复制…';
+    function failed(e) {
+      if (bytes === data) $('hexview-copy-status').textContent = '复制失败，请重试';
+      U.toast('复制失败，请重试');
+      throw e;
+    }
+    var pending;
+    try {
+      if (!(navigator.clipboard && window.isSecureContext)) {
+        if (!legacyCopy || legacyCopy.data !== data || legacyCopy.from !== from || legacyCopy.count !== count) throw Error('选区尚未准备完成，请重新应用选区。');
+        // Keep execCommand inside the original user event on Firefox 52.
+        pending = U.copy(legacyCopy.text);
+      } else if (!sourceFile) {
+        pending = U.copy(C.bytesHex(bytes.subarray(from, from + count)));
+      } else {
+        pending = read(from, from + count).then(function (chunk) { return U.copy(C.bytesHex(chunk)); });
+      }
+    } catch (e) { return failed(e); }
+    return Promise.resolve(pending).then(function () {
+      var message = '已复制 ' + count + ' 字节 HEX';
+      U.toast(message, 'copy-success');
+      if (bytes === data && start === from && length === count) $('hexview-copy-status').textContent = message;
+    }, failed);
   }
   on('hexview-copy','click',copySelected);
   document.addEventListener('keydown',e=>{
