@@ -1,5 +1,5 @@
 importScripts('./core.js');
-// Files are decoded in bounded chunks; conversion output is never placed in the DOM.
+// Files are read in bounded chunks; binary CRC consumes raw bytes without decoding.
 self.onmessage=async({data:{file,mode,p}})=>{
   try {
     const parts=[],decoder=new TextDecoder('utf-8',{fatal:true});
@@ -26,12 +26,13 @@ self.onmessage=async({data:{file,mode,p}})=>{
     for(let offset=0;offset<file.size;offset+=262144){
       const bytes=new Uint8Array(await file.slice(offset,offset+262144).arrayBuffer());
       if(mode==='to-hex'){parts.push((offset?'\n':'')+DevCore.bytesHex(bytes));count+=bytes.length;}
+      else if(mode==='crc-binary')consume(bytes);
       else parse(decoder.decode(bytes,{stream:true}),false);
       self.postMessage({progress:Math.min(1,(offset+bytes.length)/file.size)});
     }
-    if(mode!=='to-hex')parse(decoder.decode(),true);
-    if(!count)throw Error('文件没有可转换或计算的字节。');
-    if(mode==='crc'){
+    if(mode==='crc'||mode==='to-bin')parse(decoder.decode(),true);
+    if(!count&&mode!=='crc-binary')throw Error('文件没有可转换或计算的字节。');
+    if(mode==='crc'||mode==='crc-binary'){
       if(p.refin!==p.refout)state=DevCore.reflect(state,p.width);
       self.postMessage({crc:((state^p.xorout)&(p.width===32?0xffffffff:(2**p.width-1)))>>>0,count,sums:{sum8:sum&255,sum16:sum&65535,sum32:sum,xor8:xor,lrc:(-sum)&255}});
     }else self.postMessage({blob:new Blob(parts,{type:mode==='to-bin'?'application/octet-stream':'text/plain;charset=utf-8'}),count});

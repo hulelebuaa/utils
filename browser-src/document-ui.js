@@ -14,9 +14,9 @@
     for (const option of $('document-vision').options) option.disabled = !offlineVisionModels.includes(option.value);
   }
   function bind(id,event,fn) { $(id).addEventListener(event,safely(fn)); }
-  function script(path) {
+  function script(path, type) {
     if (!scripts.has(path)) scripts.set(path,new Promise((resolve,reject) => {
-      const element = document.createElement('script'); element.src = path;
+      const element = document.createElement('script'); element.src = path; if (type) element.type = type;
       element.onload = resolve; element.onerror = () => { scripts.delete(path); element.remove(); reject(new Error('无法加载本地转换组件，请重新启动最新版工具箱。')); };
       document.head.append(element);
     }));
@@ -141,9 +141,30 @@
     }
     render();
   }
+  function pdfViewport(page) {
+    // Bundled PDF.js 2.0 expects a number; later versions expect an options object.
+    return page.getViewport(/^2\.0\./.test(pdfModule.version) ? 1 : {scale:1});
+  }
+  function loadPdfModule() {
+    function compatible() {
+      return script('./vendor/pdf-compat/pdf.js').then(function () {
+        var module = window.pdfjsLib;
+        module.GlobalWorkerOptions.workerSrc = './vendor/pdf-compat/pdf.worker.js';
+        return module;
+      });
+    }
+    if (typeof Map.prototype.getOrInsertComputed !== 'function' || typeof Uint8Array.prototype.toHex !== 'function') return compatible();
+    if (/Firefox\/(?:[1-5]?[0-9])\./.test(navigator.userAgent) || /Chrome\/(?:[1-8]?[0-9])\./.test(navigator.userAgent)) return compatible();
+    // Load the ES module without eval so the local server's strict CSP is respected.
+    return script('./vendor/pdf/pdf.mjs', 'module').then(function () {
+      var module = window.pdfjsLib;
+      module.GlobalWorkerOptions.workerSrc = './vendor/pdf/pdf.worker.mjs';
+      return module;
+    }).catch(compatible);
+  }
   async function convertPdf(buffer,options,signal,progress) {
     checkAbort(signal);
-    if (!pdfModule) { if (/Firefox\/(?:[1-5]?[0-9])\./.test(navigator.userAgent) || /Chrome\/(?:[1-8]?[0-9])\./.test(navigator.userAgent)) { await script('./vendor/pdf-compat/pdf.js'); pdfModule = window.pdfjsLib; pdfModule.GlobalWorkerOptions.workerSrc = './vendor/pdf-compat/pdf.worker.js'; } else { pdfModule = await new Function('return import("./vendor/pdf/pdf.mjs")')(); pdfModule.GlobalWorkerOptions.workerSrc = './vendor/pdf/pdf.worker.mjs'; } }
+    if (!pdfModule) pdfModule = await loadPdfModule();
     checkAbort(signal);
     const task = pdfModule.getDocument({isEvalSupported:false,data:new Uint8Array(buffer), cMapUrl:new URL('./vendor/pdf/cmaps/',document.baseURI).href,
       standardFontDataUrl:new URL('./vendor/pdf/standard_fonts/',document.baseURI).href, cMapPacked:true,
@@ -158,7 +179,7 @@
       for (let number = 1; number <= pdf.numPages; number++) {
         checkAbort(signal); progress(`读取 PDF 第 ${number} / ${pdf.numPages} 页`);
         const page = await pdf.getPage(number), content = await page.getTextContent(); checkAbort(signal);
-        const markdown = D.pdfPageToMarkdown(content,page.getViewport({scale:1}),options.headings); page.cleanup();
+        const markdown = D.pdfPageToMarkdown(content,pdfViewport(page),options.headings); page.cleanup();
         if (!markdown.trim()) empty.push(number);
         const text = options.pages ? `<!-- 第 ${number} 页 -->\n\n${markdown}` : markdown;
         pages.push(text); length += text.length;

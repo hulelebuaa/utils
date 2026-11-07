@@ -42,14 +42,21 @@ html[data-theme="dark"] .bit-exponent .bit-digits span { background: #322d45; co
 html[data-theme="dark"] .bit-fraction .bit-digits span { background: #26334c; color: #bacff1; }
 
 /* Local calculation tools */
-.utility-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.utility-layout .card{min-width:0}.utility-field{display:flex;flex-direction:column;gap:8px;margin:16px 0;color:var(--subtle);font-size:13px}.utility-field input,.utility-field select,.utility-field textarea{width:100%;box-sizing:border-box}.utility-field textarea{resize:vertical;min-height:170px;font-family:monospace;line-height:1.65}.utility-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.utility-options{display:flex;flex-wrap:wrap;gap:16px;margin:18px 0}.utility-check{display:flex;align-items:center;gap:8px;font-size:13px}.utility-check input{width:auto}.utility-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}.utility-metric{padding:12px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}.utility-metric span{display:block;font-size:12px;opacity:.7;margin-bottom:6px}.utility-metric strong{font-family:monospace;font-size:15px}[hidden]{display:none!important}@media(max-width:1050px){.utility-layout{grid-template-columns:1fr}}@media(max-width:560px){.utility-grid,.utility-metrics{grid-template-columns:1fr}}
+.utility-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-gap:20px;gap:20px;align-items:start}.utility-layout .card{min-width:0}.utility-field{display:flex;flex-direction:column;grid-gap:8px;gap:8px;margin:16px 0;color:var(--subtle);font-size:13px}.utility-field input,.utility-field select,.utility-field textarea{width:100%;box-sizing:border-box}.utility-field textarea{resize:vertical;min-height:170px;font-family:monospace;line-height:1.65}.utility-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:0 16px;gap:0 16px}.utility-options{display:flex;flex-wrap:wrap;grid-gap:16px;gap:16px;margin:18px 0}.utility-check{display:flex;align-items:center;grid-gap:8px;gap:8px;font-size:13px}.utility-check input{width:auto}.utility-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:10px;gap:10px;margin:16px 0}.utility-metric{padding:12px;border:1px solid var(--line);border-radius:8px;overflow-wrap:break-word;overflow-wrap:anywhere}.utility-metric span{display:block;font-size:12px;opacity:.7;margin-bottom:6px}.utility-metric strong{font-family:monospace;font-size:15px}[hidden]{display:none!important}@media(max-width:1050px){.utility-layout{grid-template-columns:1fr}}@media(max-width:560px){.utility-grid,.utility-metrics{grid-template-columns:1fr}}
 
 .hexview-input-layout textarea{min-height:110px}.hexview-scroll{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--field)}.hexview-row{display:grid;grid-template-columns:9ch repeat(16,3ch) 18ch;grid-gap:3px;gap:3px;align-items:center;min-width:790px;font-family:monospace;font-size:13px;line-height:2.1}.hexview-address{color:var(--muted)}.hexview-ascii{white-space:pre;padding-left:10px;color:var(--subtle)}.hexview-byte{border:1px solid transparent;background:transparent;color:var(--ink);padding:0;min-width:0;min-height:28px;font:inherit;line-height:1.8;cursor:pointer;border-radius:4px}.hexview-byte:hover{background:var(--hover);border-color:var(--line)}.hexview-byte.selected{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}.hexview-byte:focus{outline:2px solid var(--focus);outline-offset:1px}.hexview-header{color:var(--muted);font-size:13px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:6px}.hexview-header>span:not(:first-child):not(:last-child){text-align:center}.hexview-header>span:last-child{padding-left:10px}.hexview-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:1000px){.hexview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.hexview-metrics{grid-template-columns:1fr}}
 
 .hexview-view-actions{display:flex;flex-wrap:wrap;align-items:center;grid-gap:10px;gap:10px}.hexview-view-actions label{font-size:12px;color:var(--muted)}.hexview-view-actions select{width:auto;min-width:90px}.hexview-search-box{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:0 16px 8px;margin-top:16px}.hexview-search-box .utility-field{max-width:640px}.hexview-search-box .hexview-match-index{width:88px}.hexview-width-8 .hexview-row{grid-template-columns:9ch repeat(8,3ch) 10ch;min-width:430px}.hexview-width-16 .hexview-row{grid-template-columns:9ch repeat(16,3ch) 18ch;min-width:700px}.hexview-width-32 .hexview-row{grid-template-columns:9ch repeat(32,3ch) 34ch;min-width:1250px}.hexview-byte.search-hit{box-shadow:inset 0 -3px var(--accent);font-weight:bold}@media(max-width:650px){#tool-hexview .card-heading{flex-wrap:wrap;grid-gap:12px;gap:12px}.hexview-view-actions{width:100%}.hexview-view-actions .primary{margin-left:auto}}
 
 /* Fixed flex cells allow any row width without inline styles or a browser-specific grid. */
-.hexview-scroll .hexview-row{display:flex;flex-wrap:nowrap;min-width:0;grid-gap:0;gap:0}.hexview-scroll .hexview-row>*{flex:0 0 3ch;width:3ch;box-sizing:border-box;margin-right:3px}.hexview-scroll .hexview-row>:first-child{flex-basis:9ch;width:9ch}.hexview-scroll .hexview-row>:last-child{flex:0 0 auto;width:auto;margin-right:0}.hexview-custom-controls{display:flex;align-items:center;flex-wrap:wrap;grid-gap:8px;gap:8px}.hexview-custom-controls input{width:84px}.hexview-scroll{padding-right:20px}
+.hexview-scroll .hexview-row{display:flex;flex-wrap:nowrap;min-width:0;grid-gap:0;gap:0}.hexview-scroll .hexview-row>*{flex:0 0 3ch;width:3ch;box-sizing:border-box;margin-right:3px}.hexview-scroll .hexview-row>:last-child{flex:0 0 auto;width:auto;margin-right:0}.hexview-custom-controls{display:flex;align-items:center;flex-wrap:wrap;grid-gap:8px;gap:8px}.hexview-custom-controls input{width:84px}.hexview-scroll{padding-right:20px}
+.hexview-scroll .hexview-row>:first-child{
+  position:sticky;left:0;z-index:1;
+  display:flex;align-items:center;justify-content:center;align-self:stretch;
+  flex-basis:calc(9ch + 8px);width:calc(9ch + 8px);padding-left:8px;
+  background:var(--soft);border-right:1px solid var(--line);white-space:nowrap;
+}
+.hexview-scroll .hexview-address{color:var(--accent-ink);font-weight:600}
 
 .hexview-copy-actions{display:flex;align-items:center;flex-wrap:wrap;grid-gap:12px;gap:12px}#hexview-copy-status{font-size:13px;color:var(--success);font-weight:500}
 
@@ -62,40 +69,58 @@ html[data-theme="dark"] .bit-fraction .bit-digits span { background: #26334c; co
 #tool-hexview .card{padding:14px;margin-bottom:12px;border-radius:10px}
 #tool-hexview .space-top{margin-top:12px}
 #tool-hexview h2{font-size:14px;white-space:nowrap}
-#tool-hexview .card-heading{margin-bottom:8px;gap:8px}
+#tool-hexview .card-heading{margin-bottom:8px;grid-gap:8px;gap:8px}
 #tool-hexview .quiet{line-height:1.5;margin:6px 0;font-size:11px}
-#tool-hexview .utility-field{margin:6px 0;align-items:stretch;gap:5px}
-#tool-hexview label{justify-content:flex-start;font-weight:400;margin:0;font-size:11px;gap:6px}
+#tool-hexview .utility-field{margin:6px 0;align-items:stretch;grid-gap:5px;gap:5px}
+#tool-hexview label{justify-content:flex-start;font-weight:400;margin:0;font-size:11px;grid-gap:6px;gap:6px}
 #tool-hexview .primary,#tool-hexview .secondary{min-height:32px;padding:5px 10px;font-size:11px;white-space:nowrap}
 #tool-hexview input,#tool-hexview select{height:32px;padding:5px 8px;font-size:12px}
-#tool-hexview .action-row{justify-content:flex-start;gap:6px;align-items:center;flex-wrap:wrap;margin:0}
-.hexview-import-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#tool-hexview .action-row{justify-content:flex-start;grid-gap:6px;gap:6px;align-items:center;flex-wrap:wrap;margin:0}
+.hexview-import-bar{display:flex;align-items:center;grid-gap:8px;gap:8px;flex-wrap:wrap}
 #tool-hexview .hexview-file-label{display:flex;flex:1;min-width:200px;flex-wrap:nowrap}
 #tool-hexview .hexview-file-label input{width:100%;min-width:0;flex:1;height:auto;padding:4px}
 .hexview-paste{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
 .hexview-paste summary,.hexconvert-card summary,.hexview-help summary{cursor:pointer;font-size:12px;color:var(--subtle)}
 #tool-hexview .hexview-paste textarea{min-height:64px;max-height:180px;line-height:1.5}
-.hexview-range-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.hexview-range-bar{display:flex;align-items:center;flex-wrap:wrap;grid-gap:6px 10px;gap:6px 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 #tool-hexview .hexview-range-bar label{display:flex;align-items:center;flex-wrap:nowrap}
 #hexview-start{width:100px}#hexview-length{width:72px}#tool-hexview #hexview-endian{width:98px}
-#tool-hexview .hexview-view-actions{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0;padding:0;background:none;border:0}
-.hexview-control-group,.hexview-custom-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#tool-hexview .hexview-view-actions{display:flex;flex-wrap:wrap;grid-gap:6px 18px;gap:6px 18px;margin:8px 0;padding:0;background:none;border:0}
+.hexview-control-group,.hexview-custom-controls{display:flex;align-items:center;flex-wrap:wrap;grid-gap:6px;gap:6px}
 #tool-hexview .hexview-view-actions label{margin:0}
 #tool-hexview .hexview-view-actions select{width:92px;min-width:0}
 #tool-hexview .hexview-custom-controls input{width:64px}
 #tool-hexview .hexview-search-box{border:0;border-top:1px solid var(--line);border-radius:0;background:none;margin:0;padding:8px 0 0}
-.hexview-search-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.hexview-search-controls{display:flex;align-items:center;flex-wrap:wrap;grid-gap:6px 10px;gap:6px 10px}
 #tool-hexview .hexview-search-controls .utility-field{flex:1;min-width:170px;flex-direction:row;align-items:center;margin:0}
 #tool-hexview .hexview-search-controls .utility-field span{white-space:nowrap}
 #tool-hexview .hexview-search-controls .utility-field input{flex:1;min-width:100px}
 #tool-hexview .hexview-match-index{width:54px}
-#tool-hexview .hexview-scroll{margin:8px 0;max-height:65vh;overflow:auto;padding:8px}
-#tool-hexview .hexview-header{position:sticky;top:-8px;z-index:1;background:var(--field)}
-.hexview-copy-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-#tool-hexview .hexview-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+#tool-hexview .hexview-scroll{margin:8px 0;max-height:65vh;overflow:auto;padding:0 8px 0 0}
+/* Size the sticky header and its divider to the full scrollable rows. */
+.hexview-content{display:inline-block;vertical-align:top;min-width:100%;width:-moz-max-content;width:max-content;padding-bottom:8px}
+#tool-hexview .hexview-header{
+  position:sticky;top:0;z-index:2;padding:4px 0 0;
+  background:var(--soft);color:var(--subtle);font-weight:600;
+}
+#tool-hexview .hexview-header>:first-child,
+#tool-hexview .hexview-header>:last-child{background:var(--accent-soft);color:var(--accent-ink)}
+#tool-hexview .hexview-header>span:not(:first-child):not(:last-child){
+  position:relative;display:flex;align-items:center;justify-content:center;
+  align-self:stretch;min-height:32px;
+}
+#tool-hexview .hexview-header>span:not(:first-child):not(:last-child)::after{
+  content:'';position:absolute;bottom:0;left:50%;width:1px;height:4px;background:var(--line);
+}
+#tool-hexview .hexview-header>span:nth-child(8n + 2):not(:last-child){color:var(--accent-ink)}
+#tool-hexview .hexview-header>span:nth-child(8n + 2):not(:last-child)::after{height:7px;background:var(--accent)}
+.hexview-copy-actions{display:flex;align-items:center;flex-wrap:wrap;grid-gap:8px;gap:8px}
+#tool-hexview .hexview-metrics{grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:6px;gap:6px;margin:8px 0}
 #tool-hexview .utility-metric{padding:8px}#tool-hexview .utility-metric strong{font-size:13px}
 #tool-hexview #hexview-output{min-height:90px;max-height:180px}
-.hexconvert-fields{display:grid;grid-template-columns:minmax(160px,1fr) minmax(180px,2fr) auto;gap:10px;align-items:center}
+.hexconvert-fields{display:grid;grid-template-columns:minmax(160px,1fr) minmax(180px,2fr) auto;grid-gap:10px;gap:10px;align-items:end}
+#tool-hexview .hexconvert-fields .utility-field{margin:0;min-width:0}
+#tool-hexview .hexconvert-fields input,#tool-hexview .hexconvert-fields select{min-width:0}
 .hexview-help{padding:0 4px;margin:12px 0}
 @media(max-width:700px){.hexconvert-fields{grid-template-columns:1fr}.hexview-search-controls .action-row{width:100%}#tool-hexview .hexview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
@@ -109,7 +134,7 @@ html[data-theme="dark"] .bit-fraction .bit-digits span { background: #26334c; co
 .hexview-settings[open]>summary{color:var(--accent-ink);background:var(--accent-soft)}
 .hexview-settings-panel{position:absolute;top:calc(100% + 8px);right:0;width:280px;max-width:calc(100vw - 56px);padding:14px;z-index:5;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 8px 24px #0002}
 .hexview-settings-panel>strong{font-size:12px}
-#tool-hexview .hexview-settings-panel .hexview-view-actions{display:flex;flex-direction:column;align-items:stretch;margin:12px 0 0;gap:12px}
+#tool-hexview .hexview-settings-panel .hexview-view-actions{display:flex;flex-direction:column;align-items:stretch;margin:12px 0 0;grid-gap:12px;gap:12px}
 .hexview-settings-panel .hexview-control-group{justify-content:space-between}
 .hexview-settings-panel .hexview-custom-controls{width:100%;padding-top:6px}
 #tool-hexview .hexview-settings-panel .hexview-custom-controls label{font-size:10px}
@@ -122,11 +147,11 @@ html[data-theme="dark"] .bit-fraction .bit-digits span { background: #26334c; co
 #tool-hexview .hexview-range-bar #hexview-copy-status:empty{display:none}
 
 /* A single accessible file input overlays the styled label, including keyboard focus. */
-#tool-hexview .hexview-file-label{position:relative;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:4px;gap:10px;overflow:hidden;cursor:pointer}
+#tool-hexview .hexview-file-label{position:relative;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:4px;grid-gap:10px;gap:10px;overflow:hidden;cursor:pointer}
 #tool-hexview .hexview-file-label:hover{border-color:var(--accent)}
 #tool-hexview .hexview-file-label:focus-within{border-color:var(--focus);box-shadow:0 0 0 3px var(--focus-ring)}
 #tool-hexview .hexview-file-label input{position:absolute;inset:0;width:100%;height:100%;padding:0;opacity:0;cursor:pointer}
-#tool-hexview .hexview-file-button{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;padding:6px 10px;border-radius:5px;background:var(--accent-soft);color:var(--accent-ink);font-size:12px;font-weight:500}
+#tool-hexview .hexview-file-button{display:inline-flex;align-items:center;grid-gap:6px;gap:6px;flex-shrink:0;padding:6px 10px;border-radius:5px;background:var(--accent-soft);color:var(--accent-ink);font-size:12px;font-weight:500}
 .hexview-file-button svg{width:16px;height:16px}
 #tool-hexview .hexview-filename{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted)}
 
@@ -135,3 +160,39 @@ html[data-theme="dark"] .bit-fraction .bit-digits span { background: #26334c; co
 #tool-hexview #hexview-download:hover:not(:disabled){background:#d4eee6;border-color:#8dcaba;color:#105744}
 html[data-theme="dark"] #tool-hexview #hexview-download{background:#193b35;border-color:#315e54;color:#9cddc9}
 html[data-theme="dark"] #tool-hexview #hexview-download:hover:not(:disabled){background:#234d43;border-color:#487e6e;color:#c0f0df}
+
+/* A cheerful, prominent confirmation for HEX selection copies. */
+#toast.copy-success{top:92px;bottom:auto;display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;grid-column-gap:12px;column-gap:12px;grid-row-gap:4px;row-gap:4px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:18px 24px;border:1px solid var(--success);border-radius:16px;background:var(--success-bg);color:var(--success);font-size:16px;font-weight:700;line-height:1.5;box-shadow:0 12px 36px #0002;transform:translate(-50%,-12px)}
+#toast.copy-success.visible{transform:translate(-50%,0)}
+#toast.copy-success::before{content:'✓';grid-column:1;grid-row:1 / 3;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--success);color:var(--success-bg);font-size:24px;font-weight:700}
+#toast.copy-success::after{content:'复制成功，随时粘贴 ✨';grid-column:2;font-size:13px;font-weight:500}
+@media(max-width:600px){#toast.copy-success{left:50%;top:76px;width:max-content;padding:14px 18px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+
+/* Compact background pagination, with spacing that also works without flex gap. */
+.hexview-pagination{display:flex;align-items:center;flex-wrap:wrap;margin:8px -8px -6px 0;color:var(--subtle);font-size:12px;line-height:1}
+.hexview-pagination>*{margin:0 8px 6px 0}
+.hexview-page-total{white-space:nowrap}
+.hexview-page-controls,.hexview-pages{display:flex;align-items:center;flex-wrap:nowrap;min-width:0}
+.hexview-page-controls{align-items:flex-start;max-width:100%}
+/* Reserve space for both ellipses so changing page numbers cannot move either arrow. */
+.hexview-pages{--hexview-page-width:calc(32px + var(--hexview-page-extra-digits, 0) * .7em);overflow-x:auto;padding:3px 0}
+.hexview-pages[data-collapsed="true"]{width:calc(9 * (var(--hexview-page-width) + 4px));justify-content:space-between}
+.hexview-pages:empty{display:none}
+.hexview-page-button{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-width:32px;height:32px;margin:0 4px 0 0;padding:0 8px;border:1px solid transparent;border-radius:4px;background:var(--soft);color:var(--subtle);font-size:12px;font-weight:600;line-height:1}
+.hexview-page-controls>.hexview-page-button{margin-top:3px}
+.hexview-page-controls>#hexview-next{margin-right:0}
+.hexview-page-button:hover:not(:disabled){color:var(--accent-ink);background:var(--accent-soft)}
+.hexview-page-button[aria-current="page"],.hexview-page-button[aria-current="page"]:hover{background:var(--accent);color:#fff}
+.hexview-page-button:focus{outline:2px solid var(--focus);outline-offset:1px}
+.hexview-pages .hexview-page-button{width:var(--hexview-page-width);padding:0 4px}
+.hexview-pages .hexview-page-button:focus{outline-offset:-2px}
+.hexview-page-button>span{font-size:22px;font-weight:400;line-height:1}
+.hexview-page-more:hover{font-size:0}
+.hexview-page-more:hover::after{content:'»';font-size:18px}
+.hexview-page-more[data-direction="prev"]:hover::after{content:'«'}
+#tool-hexview .hexview-page-jumper{display:inline-flex;align-items:center;flex-wrap:nowrap;grid-gap:0;gap:0;white-space:nowrap;font-size:12px}
+#tool-hexview #hexview-page-input{width:64px;min-width:0;margin:0 8px;text-align:center;border-radius:4px;background:var(--surface)}
+#tool-hexview #hexview-page-input:disabled{opacity:.45;cursor:not-allowed}
+#tool-hexview .hexview-page-info{margin-top:6px;overflow-wrap:break-word}
+@media(max-width:600px){.hexview-pages{--hexview-page-width:calc(28px + var(--hexview-page-extra-digits, 0) * .65em)}.hexview-page-button{min-width:28px;height:28px;padding:0 5px;font-size:11px}}

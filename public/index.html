@@ -12,6 +12,7 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./theme.css">
+  <link rel="stylesheet" href="./layout-compat.css">
   <script src="./core.js" defer></script><script src="./extras.js" defer></script><script src="./canid.js" defer></script><script src="./document-core.js" defer></script><script src="./document-html.js" defer></script><script src="./document-local.js" defer></script><script src="./utilities.js" defer></script><script src="./hexview.js" defer></script><script src="./app.js" defer></script><script src="./hexview-ui.js" defer></script><script src="./utilities-ui.js" defer></script><script src="./canid-ui.js" defer></script><script src="./document-ui.js" defer></script>
 </head>
 <body>
@@ -99,7 +100,7 @@
       </div>
     </nav>
     <p id="tool-search-empty" class="search-empty" hidden>没有找到匹配的工具</p>
-    <div class="sidebar-footer"><span><i class="local-dot"></i>数据仅在本地处理</span><span>v1.12.7</span></div>
+    <div class="sidebar-footer"><span><i class="local-dot"></i>数据仅在本地处理</span><span>v1.12.9</span></div>
   </aside>
   <div class="workspace">
     <header class="topbar"><div class="breadcrumb"><svg><use href="#i-grid"/></svg><span>工作空间</span><span class="slash">/</span><strong id="breadcrumb">浮点数转换</strong></div><div class="topbar-actions"><span class="local-badge"><i></i>离线可用</span><label class="theme-control" for="theme-choice"><svg aria-hidden="true"><use href="#i-theme"/></svg><select id="theme-choice" aria-label="界面主题"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">暗黑</option></select></label></div></header>
@@ -169,7 +170,7 @@
         <div class="info-strip"><span class="info-icon">i</span><p>从低到高：PF（bit 0–13）、AF（bit 14）、SA（bit 15–20）、DA（bit 21–26）、分包标识（bit 27–28）。AF：0 需要应答，1 不需要应答。分包：00 单包 / 01 首包 / 10 中间包 / 11 尾包。按 CAN ID 整数的位位置拆分。</p></div>
       </section>
       <section id="tool-crc" class="tool-panel" hidden>
-        <div class="work-grid"><article class="card"><div class="card-heading"><h2>输入数据</h2><button class="text-button" id="crc-example">载入标准样例</button></div><label for="crc-file">导入 HEX 文本文件（UTF-8，分块计算，无大小限制）</label><input id="crc-file" type="file" accept=".txt,.hex,text/plain"><p id="crc-file-status" role="status">按文本中的十六进制字节计算，不是文件原始字节；不支持 Intel HEX 记录。</p><label for="crc-input">十六进制字节</label><textarea id="crc-input" class="mono" rows="7" spellcheck="false">31 32 33 34 35 36 37 38 39</textarea><div class="field-foot"><span id="crc-byte-count">9 字节</span><span>支持连续 HEX、0x 前缀、逗号及空格</span></div><button class="primary full" id="crc-calculate">计算校验和 <svg><use href="#i-arrow"/></svg></button><div id="crc-results" class="crc-results" aria-live="polite"></div></article><article class="card"><div class="card-heading"><h2>CRC 算法参数</h2><span class="mini-label">CONFIGURATION</span></div><div id="crc-config"></div></article></div>
+        <div class="work-grid"><article class="card"><div class="card-heading"><h2>输入数据</h2><button class="text-button" id="crc-example">载入标准样例</button></div><div class="form-grid"><div><label for="crc-file">导入 HEX 文本文件</label><input id="crc-file" type="file" accept=".txt,.hex,text/plain"></div><div><label for="crc-binary-file">导入二进制文件</label><input id="crc-binary-file" type="file"></div></div><p class="param-help">HEX 文本：按 UTF-8 纯十六进制字节解析，不支持 Intel HEX 记录。二进制：按文件原始字节计算，支持任意文件类型。均分块计算，无大小限制。</p><p id="crc-file-status" role="status"></p><label for="crc-input">十六进制字节</label><textarea id="crc-input" class="mono" rows="7" spellcheck="false">31 32 33 34 35 36 37 38 39</textarea><div class="field-foot"><span id="crc-byte-count">9 字节</span><span>支持连续 HEX、0x 前缀、逗号及空格</span></div><button class="primary full" id="crc-calculate">计算校验和 <svg><use href="#i-arrow"/></svg></button><div id="crc-results" class="crc-results" aria-live="polite"></div></article><article class="card"><div class="card-heading"><h2>CRC 算法参数</h2><span class="mini-label">CONFIGURATION</span></div><div id="crc-config"></div></article></div>
         <article class="card"><div class="card-heading"><h2>常用字节校验</h2><span class="quiet">对相同输入独立计算</span></div><div id="checksum-results" class="checksum-grid"></div></article>
         <div class="info-strip"><span class="info-icon">i</span><p>CRC 数值与发送字节序是两个独立概念。Modbus RTU 通常低字节先发；RefIn / RefOut 表示位反转，不表示字节序。</p></div>
       </section>
@@ -283,8 +284,22 @@
 
     <div class="hexview-search-box"><div class="hexview-search-controls"><label class="utility-field" for="hexview-query"><span>查找 HEX</span><input id="hexview-query" placeholder="例如 FF FF 或 0x48656C6C6F" spellcheck="false"></label><div class="action-row"><button class="primary" id="hexview-search"><svg aria-hidden="true"><use href="#i-search"/></svg>查找</button><button class="secondary" id="hexview-search-prev" disabled><svg aria-hidden="true"><use href="#i-up-arrow"/></svg>上一处</button><button class="secondary" id="hexview-search-next" disabled><svg aria-hidden="true"><use href="#i-down-arrow"/></svg>下一处</button><label for="hexview-match-index">第</label><input id="hexview-match-index" class="hexview-match-index" inputmode="numeric" aria-label="匹配序号，从 1 开始"><button class="secondary" id="hexview-search-jump" disabled>跳转</button></div></div><p id="hexview-search-status" class="quiet" role="status" aria-live="polite"></p></div>
     <p id="hexview-status" class="quiet" role="status" aria-live="polite"></p>
-    <div class="hexview-scroll hexview-width-16" id="hexview-scroll" tabindex="0" aria-label="报文字节视图，可横向滚动"><div class="hexview-row hexview-header" id="hexview-header"><span>OFFSET</span><span>00</span><span>01</span><span>02</span><span>03</span><span>04</span><span>05</span><span>06</span><span>07</span><span>08</span><span>09</span><span>0A</span><span>0B</span><span>0C</span><span>0D</span><span>0E</span><span>0F</span><span>ASCII</span></div><div id="hexview-grid" aria-label="点击字节选择范围"></div></div>
-    <div class="action-row"><button class="secondary" id="hexview-prev" disabled>上一页</button><button class="secondary" id="hexview-next" disabled>下一页</button><span id="hexview-page" class="quiet" role="status" aria-live="polite"></span></div>
+    <div class="hexview-scroll hexview-width-16" id="hexview-scroll" tabindex="0" aria-label="报文字节视图，可横向滚动">
+      <div class="hexview-content">
+        <div class="hexview-row hexview-header" id="hexview-header"><span>OFFSET</span><span>00</span><span>01</span><span>02</span><span>03</span><span>04</span><span>05</span><span>06</span><span>07</span><span>08</span><span>09</span><span>0A</span><span>0B</span><span>0C</span><span>0D</span><span>0E</span><span>0F</span><span>ASCII</span></div>
+        <div id="hexview-grid" aria-label="点击字节选择范围"></div>
+      </div>
+    </div>
+    <nav class="hexview-pagination" aria-label="HEX 字节视图分页">
+      <span id="hexview-page-total" class="hexview-page-total">共 0 页</span>
+      <div class="hexview-page-controls">
+        <button type="button" class="hexview-page-button" id="hexview-prev" aria-label="上一页" title="上一页" disabled><span aria-hidden="true">‹</span></button>
+        <div id="hexview-pages" class="hexview-pages"></div>
+        <button type="button" class="hexview-page-button" id="hexview-next" aria-label="下一页" title="下一页" disabled><span aria-hidden="true">›</span></button>
+      </div>
+      <label class="hexview-page-jumper" for="hexview-page-input"><span>前往</span><input id="hexview-page-input" inputmode="numeric" autocomplete="off" spellcheck="false" aria-label="跳转页码，输入后按 Enter 或移开焦点" disabled><span>页</span></label>
+    </nav>
+    <p id="hexview-page" class="quiet hexview-page-info" role="status" aria-live="polite"></p>
   </article>
   <article class="card space-top">
     <div class="card-heading"><h2>选区解释</h2><span class="mini-label">INTEGER · FLOAT · TEXT</span></div>
@@ -295,7 +310,7 @@
   </article>
   <details class="card hexconvert-card" open><summary>HEX 文本文件 ↔ 二进制文件</summary>
     <div class="hexconvert-fields"><label class="utility-field" for="hexconvert-direction"><span>转换方向</span><select id="hexconvert-direction"><option value="to-bin">HEX 文本 → 二进制 .bin</option><option value="to-hex">二进制 → HEX 文本 .hex</option></select></label><label class="utility-field" for="hexconvert-file"><span>选择源文件</span><input type="file" id="hexconvert-file"></label><button class="primary" id="hexconvert-run">转换并下载</button></div>
-    <p class="quiet">直接下载转换文件，不展示内容。HEX 使用纯字节文本，支持 0x 前缀与常见分隔符，不支持 Intel HEX 记录。</p><p id="hexconvert-status" class="quiet" role="status"></p>
+    <p class="quiet">转换完成后自动下载；若未开始下载，可点击下方“下载转换文件”。不展示文件内容。HEX 使用纯字节文本，支持 0x 前缀与常见分隔符，不支持 Intel HEX 记录。</p><p id="hexconvert-status" class="quiet" role="status"></p><a id="hexconvert-download" class="primary" hidden>下载转换文件</a>
   </details>
   <details class="hexview-help" open><summary>操作与格式说明</summary><p class="quiet">单击字节选择，Shift+单击扩展范围；Ctrl+C / ⌘C 复制选区 HEX。偏移与长度支持十进制或 0x 前缀。查询整个文件，包含重叠匹配，Enter 执行查找。字节序只影响数值解释。二进制文件按页读取，无大小限制；粘贴 HEX 最多解码 4 MiB，不支持 hexdump 偏移列或 Intel HEX 记录。选区文本仅预览前 4096 字节，所有数值从选区起点读取。</p></details>
 </section>

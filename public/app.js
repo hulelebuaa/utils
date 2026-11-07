@@ -23,11 +23,13 @@ var decoder = () => new TextDecoder('utf-8', {
 });
 var currentTool = 'float',
   toastTimer;
-function toast(message) {
-  $('toast').textContent = message;
-  $('toast').classList.add('visible');
+function toast(message, tone) {
+  var node = $('toast');
+  node.textContent = message;
+  node.classList.toggle('copy-success', tone === 'copy-success');
+  node.classList.add('visible');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('toast').classList.remove('visible'), 2400);
+  toastTimer = setTimeout(() => node.classList.remove('visible'), tone === 'copy-success' ? 3600 : 2400);
 }
 function clearError() {
   $('error-banner').hidden = true;
@@ -85,56 +87,41 @@ function textValue(value) {
   return Object.is(value, -0) ? '-0' : String(value);
 }
 function download(content, name, type = 'application/octet-stream') {
-  var blob = new Blob([content], {
-      type
-    }),
-    url = URL.createObjectURL(blob),
-    a = document.createElement('a');
+  var blob = new Blob([content], {type:type});
+  var url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url;
   a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  a.style.display = 'none';
+  // Firefox 52 ignores clicks on download links detached from the document.
+  document.body.appendChild(a);
+  try { a.click(); }
+  finally {
+    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 60000);
+  }
 }
 function copy(value) {
-  var area, ok;
-  return _regeneratorAsync(function (_context2) {
-    while (1) switch (_context2.n) {
-      case 0:
-        if (!(!value || value === '—')) {
-          _context2.n = 1;
-          break;
-        }
-        throw new Error('暂无可复制的结果。');
-      case 1:
-        if (!(navigator.clipboard && window.isSecureContext)) {
-          _context2.n = 3;
-          break;
-        }
-        _context2.n = 2;
-        return _awaitAsyncGenerator(navigator.clipboard.writeText(value));
-      case 2:
-        _context2.n = 4;
-        break;
-      case 3:
-        area = document.createElement('textarea');
-        area.value = value;
-        area.style.position = 'fixed';
-        area.style.left = '-9999px';
-        document.body.append(area);
-        area.select();
-        ok = document.execCommand('copy');
-        area.remove();
-        if (ok) {
-          _context2.n = 4;
-          break;
-        }
-        throw new Error('复制失败，请手动选择结果复制。');
-      case 4:
-        toast('已复制到剪贴板');
-      case 5:
-        return _context2.a(2);
-    }
-  }, null, null, null, Promise);
+  if (!value || value === '—') throw new Error('暂无可复制的结果。');
+  function copied() { toast('已复制到剪贴板'); }
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(value).then(copied);
+  var active = document.activeElement, selection = window.getSelection ? window.getSelection() : null, ranges = [];
+  if (selection) for (var i = 0; i < selection.rangeCount; i++) ranges.push(selection.getRangeAt(i).cloneRange());
+  var area = document.createElement('textarea'), ok;
+  area.value = value;
+  area.style.cssText = 'position:fixed;left:-9999px;top:0;';
+  document.body.appendChild(area);
+  try {
+    area.focus();
+    area.select();
+    area.setSelectionRange(0, value.length);
+    ok = document.execCommand('copy');
+  } finally {
+    area.remove();
+    if (active && typeof active.focus === 'function') active.focus();
+    if (selection) { selection.removeAllRanges(); for (var j = 0; j < ranges.length; j++) selection.addRange(ranges[j]); }
+  }
+  if (!ok) throw new Error('复制失败，请手动选择结果复制。');
+  copied();
+  return Promise.resolve();
 }
 document.addEventListener('click', e => {
   var button = e.target.closest('[data-copy]');
@@ -515,7 +502,10 @@ function runFileJob(file, mode, p, onProgress) {
     });
   });
 }
-function calculateCRCFile(file) {
+function calculateCRCFile({
+  file,
+  mode
+}) {
   var revision, p, data, _t2;
   return _regeneratorAsync(function (_context4) {
     while (1) switch (_context4.p = _context4.n) {
@@ -525,7 +515,7 @@ function calculateCRCFile(file) {
         $('checksum-results').replaceChildren();
         _context4.p = 1;
         _context4.n = 2;
-        return _awaitAsyncGenerator(runFileJob(file, 'crc', p, progress => {
+        return _awaitAsyncGenerator(runFileJob(file, mode, p, progress => {
           if (revision === crcFileRevision) $('crc-file-status').textContent = '正在计算 ' + Math.round(progress * 100) + '%';
         }));
       case 2:
@@ -537,7 +527,7 @@ function calculateCRCFile(file) {
         return _context4.a(2);
       case 3:
         showCRC(data.crc, data.sums, data.count, p);
-        $('crc-file-status').textContent = '已计算：' + file.name + '（分块读取）';
+        $('crc-file-status').textContent = '已计算：' + file.name + '（' + (mode === 'crc-binary' ? '二进制原始字节' : 'HEX 文本解析字节') + '，分块读取）';
         _context4.n = 6;
         break;
       case 4:
@@ -557,32 +547,37 @@ function calculateCRCFile(file) {
     }
   }, null, null, [[1, 4]], Promise);
 }
-on('crc-file', 'change', () => {
-  var file;
-  return _regeneratorAsync(function (_context5) {
-    while (1) switch (_context5.p = _context5.n) {
-      case 0:
-        file = $('crc-file').files[0];
-        if (file) {
-          _context5.n = 1;
-          break;
-        }
-        return _context5.a(2);
-      case 1:
-        crcImportedFile = file;
-        $('crc-input').value = '';
-        _context5.p = 2;
-        _context5.n = 3;
-        return _awaitAsyncGenerator(calculateCRCFile(file));
-      case 3:
-        _context5.p = 3;
-        $('crc-file').value = '';
-        return _context5.f(3);
-      case 4:
-        return _context5.a(2);
-    }
-  }, null, null, [[2,, 3, 4]], Promise);
-});
+function bindCRCFile(id, mode) {
+  on(id, 'change', () => {
+    var file, imported;
+    return _regeneratorAsync(function (_context5) {
+      while (1) switch (_context5.p = _context5.n) {
+        case 0:
+          file = $(id).files[0];
+          if (file) {
+            _context5.n = 1;
+            break;
+          }
+          return _context5.a(2);
+        case 1:
+          imported = {file,mode};
+          crcImportedFile = imported;
+          $('crc-input').value = '';
+          _context5.p = 2;
+          _context5.n = 3;
+          return _awaitAsyncGenerator(calculateCRCFile(imported));
+        case 3:
+          _context5.p = 3;
+          $(id).value = '';
+          return _context5.f(3);
+        case 4:
+          return _context5.a(2);
+      }
+    }, null, null, [[2,, 3, 4]], Promise);
+  });
+}
+bindCRCFile('crc-file', 'crc');
+bindCRCFile('crc-binary-file', 'crc-binary');
 $('crc-input').addEventListener('input', () => {
   ++crcFileRevision;
   crcImportedFile = null;
@@ -1497,6 +1492,9 @@ function invalidateRegex() {
   $('regex-download').disabled = true;
   regexOutputAction = null;
 }
+// Keep the built-in date example usable on engines without named groups.
+try { new RegExp('(?<year>\\d{4})'); }
+catch (_) { regexPresets.date.pattern = '\\b(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])\\b'; }
 function regexUI() {
   invalidateRegex();
   var action = $('regex-action').value;
@@ -2026,42 +2024,52 @@ convertTimeStamp();
 convertTimeDate();
 renderSHA();
 navigate();
-on('hexconvert-run', 'click', () => {
-  var file, mode, button, result, _t7;
-  return _regeneratorAsync(function (_context8) {
-    while (1) switch (_context8.p = _context8.n) {
-      case 0:
-        file = $('hexconvert-file').files[0];
-        if (file) {
-          _context8.n = 1;
-          break;
-        }
-        throw Error('请先选择文件。');
-      case 1:
-        mode = $('hexconvert-direction').value, button = $('hexconvert-run');
-        button.disabled = true;
-        _context8.p = 2;
-        _context8.n = 3;
-        return _awaitAsyncGenerator(runFileJob(file, mode, null, progress => {
-          $('hexconvert-status').textContent = '正在转换 ' + Math.round(progress * 100) + '%';
-        }));
-      case 3:
-        result = _context8.v;
-        download(result.blob, file.name.replace(/\.[^.]*$/, '') + (mode === 'to-bin' ? '.bin' : '.hex'), mode === 'to-bin' ? 'application/octet-stream' : 'text/plain;charset=utf-8');
-        $('hexconvert-status').textContent = '转换完成，已下载 · ' + result.count + ' 字节';
-        _context8.n = 5;
-        break;
-      case 4:
-        _context8.p = 4;
-        _t7 = _context8.v;
-        $('hexconvert-status').textContent = _t7.message;
-        throw _t7;
-      case 5:
-        _context8.p = 5;
-        button.disabled = false;
-        return _context8.f(5);
-      case 6:
-        return _context8.a(2);
-    }
-  }, null, null, [[2, 4, 5, 6]], Promise);
+var hexconvertURL = null;
+function clearHexconvertDownload() {
+  var link = $('hexconvert-download');
+  link.hidden = true;
+  link.removeAttribute('href');
+  link.removeAttribute('download');
+  if (hexconvertURL) URL.revokeObjectURL(hexconvertURL);
+  hexconvertURL = null;
+}
+on('hexconvert-file', 'change', function () { clearHexconvertDownload(); $('hexconvert-status').textContent = ''; });
+on('hexconvert-direction', 'change', function () { clearHexconvertDownload(); $('hexconvert-status').textContent = ''; });
+window.addEventListener('pagehide', clearHexconvertDownload);
+on('hexconvert-run', 'click', function () {
+  var file = $('hexconvert-file').files[0];
+  if (!file) throw Error('请先选择文件。');
+  var mode = $('hexconvert-direction').value, button = $('hexconvert-run');
+  clearHexconvertDownload();
+  button.disabled = true;
+  $('hexconvert-file').disabled = true;
+  $('hexconvert-direction').disabled = true;
+  $('hexconvert-status').textContent = '正在转换…';
+  function restore() {
+    button.disabled = false;
+    $('hexconvert-file').disabled = false;
+    $('hexconvert-direction').disabled = false;
+  }
+  return Promise.resolve().then(function () {
+    return runFileJob(file, mode, null, function (progress) {
+      $('hexconvert-status').textContent = '正在转换 ' + Math.round(progress * 100) + '%';
+    });
+  }).then(function (result) {
+    var previous = $('hexconvert-download'), link = previous.cloneNode(false);
+    link.textContent = previous.textContent;
+    previous.parentNode.replaceChild(link, previous);
+    hexconvertURL = URL.createObjectURL(result.blob);
+    link.href = hexconvertURL;
+    link.download = file.name.replace(/\.[^.]*$/, '') + (mode === 'to-bin' ? '.bin' : '.hex');
+    link.hidden = false;
+    restore();
+    $('hexconvert-status').textContent = '转换完成，文件已生成 · ' + result.count + ' 字节。若未自动下载，请点击“下载转换文件”。';
+    // This persistent, attached link also allows a direct user-initiated retry.
+    try { link.click(); } catch (_) { /* The visible link remains available. */ }
+  }).catch(function (e) {
+    clearHexconvertDownload();
+    $('hexconvert-status').textContent = '转换失败：' + e.message;
+    restore();
+    throw e;
+  });
 });

@@ -56,6 +56,46 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
     }, null, null, null, Promise);
   }
   var on = (id, event, fn) => $(id).addEventListener(event, U.safely(fn));
+  function pageCount(){return Math.ceil(bytes.length/H.pageSize(rowWidth,rowLimit));}
+  function renderPagination(){
+    var total=pageCount(),current=page+1,pages=$('hexview-pages'),hadFocus=pages.contains(document.activeElement);
+    pages.dataset.collapsed=String(total>7);
+    pages.style.setProperty('--hexview-page-extra-digits',String(Math.max(0,String(total).length-3)));
+    $('hexview-page-total').textContent='共 '+total+' 页';
+    $('hexview-prev').disabled=!total||page===0;$('hexview-next').disabled=!total||current>=total;
+    var input=$('hexview-page-input');input.disabled=!total;input.value=total?String(current):'';input.title=total?'输入 1–'+total+' 的页码，Enter 跳转':'请先载入报文';
+    var fragment=document.createDocumentFragment();
+    function button(target,text,label,quick){
+      var b=document.createElement('button');b.type='button';b.className='hexview-page-button'+(quick?' hexview-page-more':'');b.dataset.page=String(target);b.textContent=text;b.setAttribute('aria-label',label);b.title=label;b.disabled=!total;
+      if(!quick&&target===current&&total)b.setAttribute('aria-current','page');
+      if(quick){b.dataset.direction=target<current?'prev':'next';}
+      fragment.append(b);
+    }
+    function number(n){button(n,String(n),'第 '+n+' 页',false);}
+    number(1);
+    if(total>7){
+      var first=Math.max(2,Math.min(current-2,total-5)),last=first+4;
+      if(first>2)button(Math.max(1,current-5),'…','向前跳 5 页',true);
+      for(var n=first;n<=last;n++)number(n);
+      if(last<total-1)button(Math.min(total,current+5),'…','向后跳 5 页',true);
+    }else{for(var n=2;n<total;n++)number(n);}
+    if(total>1)number(total);
+    pages.replaceChildren(fragment);
+    if(hadFocus&&total){pages.querySelector('[aria-current="page"]').focus();}
+  }
+  function goToPage(n){
+    var total=pageCount();if(!total)return;
+    var target=Math.max(1,Math.min(total,n));$('hexview-page-input').value=String(target);
+    if(target===page+1)return;
+    page=target-1;return render();
+  }
+  function jumpToPage(){
+    var input=$('hexview-page-input'),value=input.value.trim();
+    if(!value){input.value=bytes.length?String(page+1):'';return;}
+    var n=Number(value);
+    if(!/^\d+$/.test(value)||!Number.isSafeInteger(n)){input.value=String(page+1);throw Error('页码必须是整数。');}
+    return goToPage(n);
+  }
   function clearSearch(message) {
     ++searchToken;
     matches = new Uint32Array();
@@ -182,6 +222,7 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
     }, null, null, [[2, 11]], Promise);
   }
   function clear() {
+    legacyCopy = null;
     $('hexview-filename').textContent = '未选择文件';
     $('hexview-filename').removeAttribute('title');
     ++renderToken;
@@ -200,10 +241,29 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
     $('hexview-length').value = '1';
     $('hexview-page').textContent = '尚未载入报文';
     $('hexview-status').textContent = '粘贴 HEX 或导入二进制文件开始查看';
-    for (var _i3 = 0, _arr3 = ['prev', 'next', 'select', 'jump', 'copy', 'download']; _i3 < _arr3.length; _i3++) {
+    renderPagination();
+    for (var _i3 = 0, _arr3 = ['select', 'jump', 'copy', 'download']; _i3 < _arr3.length; _i3++) {
       var id = _arr3[_i3];
       $('hexview-' + id).disabled = true;
     }
+  }
+  var legacyCopy = null;
+  function prepareLegacyCopy() {
+    legacyCopy = null;
+    if (navigator.clipboard && window.isSecureContext) return;
+    var data = bytes, from = start, count = length, token = selectionToken;
+    $('hexview-copy').disabled = true;
+    function ready(chunk) {
+      if (token !== selectionToken || bytes !== data || start !== from || length !== count) return;
+      legacyCopy = {data:data, from:from, count:count, text:C.bytesHex(chunk)};
+      $('hexview-copy').disabled = false;
+      $('hexview-copy-status').textContent = '';
+    }
+    if (!sourceFile) { ready(bytes.subarray(from, from + count)); return; }
+    $('hexview-copy-status').textContent = '正在准备选区 HEX…';
+    read(from, from + count).then(ready).catch(function () {
+      if (token === selectionToken && bytes === data) $('hexview-copy-status').textContent = '选区读取失败，请重新应用选区';
+    });
   }
   function updateSelection() {
     var token, from, count, little, head, result, _t5;
@@ -220,6 +280,7 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
           $('hexview-copy').disabled = false;
           $('hexview-download').disabled = false;
           token = ++selectionToken, from = start, count = length, little = $('hexview-endian').value === 'little';
+          prepareLegacyCopy();
           if (!sourceFile) {
             _context3.n = 3;
             break;
@@ -281,6 +342,7 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
       while (1) switch (_context4.n) {
         case 0:
           token = ++renderToken;
+          renderPagination();
           width = rowWidth;
           $('hexview-scroll').className = 'hexview-scroll hexview-width-' + width;
           header = $('hexview-header');
@@ -293,7 +355,6 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
             span.textContent = text;
             header.append(span);
           }
-          $('hexview-grid').replaceChildren();
           from = page * H.pageSize(rowWidth, rowLimit), to = Math.min(bytes.length, from + H.pageSize(rowWidth, rowLimit)), fragment = document.createDocumentFragment();
           if (!sourceFile) {
             _context4.n = 2;
@@ -370,9 +431,7 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
           _context4.n = 5;
           break;
         case 11:
-          $('hexview-grid').append(fragment);
-          $('hexview-prev').disabled = page === 0;
-          $('hexview-next').disabled = to >= bytes.length;
+          $('hexview-grid').replaceChildren(fragment);
           $('hexview-page').textContent = '第 ' + (page + 1) + ' / ' + Math.ceil(bytes.length / H.pageSize(rowWidth, rowLimit)) + ' 页 · 本页 ' + Math.ceil((to - from) / rowWidth) + ' 行 / 最多 ' + rowLimit + ' 行 · 偏移 0x' + from.toString(16).toUpperCase() + '–0x' + (to - 1).toString(16).toUpperCase();
           updateSelection();
         case 12:
@@ -490,18 +549,10 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
     $('hexview-file').value = '';
     clear();
   });
-  on('hexview-prev', 'click', () => {
-    if (page > 0) {
-      --page;
-      render();
-    }
-  });
-  on('hexview-next', 'click', () => {
-    if ((page + 1) * H.pageSize(rowWidth, rowLimit) < bytes.length) {
-      ++page;
-      render();
-    }
-  });
+  on('hexview-prev','click',()=>goToPage(page));on('hexview-next','click',()=>goToPage(page+2));
+  on('hexview-pages','click',e=>{var b=e.target.closest('[data-page]');if(b&&!b.disabled)return goToPage(Number(b.dataset.page));});
+  on('hexview-page-input','change',jumpToPage);
+  on('hexview-page-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();return jumpToPage();}});
   on('hexview-select', 'click', () => {
     var r = H.range(bytes, $('hexview-start').value, $('hexview-length').value);
     start = anchor = r.start;
@@ -612,45 +663,32 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
     updateSelection();
   });
   function copySelected() {
-    var data, from, count, message, _t8, _t9, _t0, _t1;
-    return _regeneratorAsync(function (_context6) {
-      while (1) switch (_context6.p = _context6.n) {
-        case 0:
-          if (!($('hexview-copy').disabled || !bytes.length)) {
-            _context6.n = 1;
-            break;
-          }
-          throw Error('请先应用有效的字节选区。');
-        case 1:
-          H.range(bytes, start, length);
-          data = bytes, from = start, count = length;
-          $('hexview-copy-status').textContent = '正在复制…';
-          U.toast('正在复制…');
-          _context6.p = 2;
-          _t8 = _awaitAsyncGenerator;
-          _t9 = U;
-          _t0 = C;
-          _context6.n = 3;
-          return _awaitAsyncGenerator(read(from, from + count));
-        case 3:
-          _context6.n = 4;
-          return _t8(_t9.copy.call(_t9, _t0.bytesHex.call(_t0, _context6.v)));
-        case 4:
-          message = '已复制 ' + count + ' 字节 HEX';
-          U.toast(message);
-          if (bytes === data && start === from && length === count) $('hexview-copy-status').textContent = message;
-          _context6.n = 6;
-          break;
-        case 5:
-          _context6.p = 5;
-          _t1 = _context6.v;
-          if (bytes === data) $('hexview-copy-status').textContent = '复制失败，请重试';
-          U.toast('复制失败，请重试');
-          throw _t1;
-        case 6:
-          return _context6.a(2);
+    if ($('hexview-copy').disabled || !bytes.length) throw Error('请先应用有效的字节选区。');
+    H.range(bytes, start, length);
+    var data = bytes, from = start, count = length;
+    $('hexview-copy-status').textContent = '正在复制…';
+    function failed(e) {
+      if (bytes === data) $('hexview-copy-status').textContent = '复制失败，请重试';
+      U.toast('复制失败，请重试');
+      throw e;
+    }
+    var pending;
+    try {
+      if (!(navigator.clipboard && window.isSecureContext)) {
+        if (!legacyCopy || legacyCopy.data !== data || legacyCopy.from !== from || legacyCopy.count !== count) throw Error('选区尚未准备完成，请重新应用选区。');
+        // Keep execCommand inside the original user event on Firefox 52.
+        pending = U.copy(legacyCopy.text);
+      } else if (!sourceFile) {
+        pending = U.copy(C.bytesHex(bytes.subarray(from, from + count)));
+      } else {
+        pending = read(from, from + count).then(function (chunk) { return U.copy(C.bytesHex(chunk)); });
       }
-    }, null, null, [[2, 5]], Promise);
+    } catch (e) { return failed(e); }
+    return Promise.resolve(pending).then(function () {
+      var message = '已复制 ' + count + ' 字节 HEX';
+      U.toast(message, 'copy-success');
+      if (bytes === data && start === from && length === count) $('hexview-copy-status').textContent = message;
+    }, failed);
   }
   on('hexview-copy', 'click', copySelected);
   document.addEventListener('keydown', e => {

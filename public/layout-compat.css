@@ -1,0 +1,97 @@
+/* Firefox 52 supports Grid gaps through grid-gap, but has no Flex gap.
+   Only browsers failing the layout probe use these margin fallbacks.
+   Use trailing margins so existing leading auto margins keep working.
+   Text inside buttons is anonymous: space SVG icons explicitly. */
+.no-flex-gap .brand > :not(:last-child),
+.no-flex-gap nav a > :not(:last-child) { margin-right:11px; }
+.no-flex-gap .topbar > :not(:last-child),
+.no-flex-gap .page-heading > :not(:last-child) { margin-right:16px; }
+.no-flex-gap .topbar > div > :not(:last-child),
+.no-flex-gap h1 > :not(:last-child),
+.no-flex-gap .card-heading > :not(:last-child),
+.no-flex-gap .config-group > :not(:last-child),
+.no-flex-gap .inline-result > :not(:last-child),
+.no-flex-gap #error-banner > :not(:last-child) { margin-right:12px; }
+.no-flex-gap .topbar .topbar-actions > :not(:last-child) { margin-right:20px; }
+.no-flex-gap .local-badge > :not(:last-child) { margin-right:7px; }
+.no-flex-gap .sidebar-footer > :not(:last-child),
+.no-flex-gap .theme-control > :not(:last-child),
+.no-flex-gap .field-foot > :not(:last-child),
+.no-flex-gap .result-label > :not(:last-child),
+.no-flex-gap .check-label > :not(:last-child),
+.no-flex-gap .utility-check > :not(:last-child) { margin-right:8px; }
+.no-flex-gap .sidebar-footer > span:first-child > :not(:last-child) { margin-right:6px; }
+.no-flex-gap .card-heading > div > :not(:last-child),
+.no-flex-gap h2 > :not(:last-child),
+.no-flex-gap .info-strip > :not(:last-child) { margin-right:10px; }
+.no-flex-gap .primary > svg,
+.no-flex-gap .secondary > svg { margin-right:8px; }
+.no-flex-gap label > :not(:last-child) { margin-right:8px; }
+/* Wrapped controls get both horizontal and vertical breathing room. */
+.no-flex-gap .config-bar > * { margin-right:30px;margin-bottom:20px; }
+.no-flex-gap .action-row > * { margin-right:12px;margin-bottom:12px; }
+.no-flex-gap .action-row > div > * { margin-right:8px;margin-bottom:8px; }
+.no-flex-gap .example-row > * { margin-right:7px;margin-bottom:7px; }
+.no-flex-gap .check-row > * { margin-right:18px;margin-bottom:18px; }
+.no-flex-gap .byte-orders > * { margin-right:24px;margin-bottom:24px; }
+.no-flex-gap .canid-bits > * { margin-right:8px;margin-bottom:8px; }
+.no-flex-gap .bit-legend > * { margin-right:6px;margin-bottom:6px; }
+.no-flex-gap #bit-display > * { margin-right:14px;margin-bottom:14px; }
+.no-flex-gap .bit-digits > * { margin-right:3px;margin-bottom:3px; }
+.no-flex-gap .segmented > * { margin-right:3px;margin-bottom:3px; }
+.no-flex-gap .time-now > * { margin-right:18px;margin-bottom:18px; }
+.no-flex-gap .main-footer > * { margin-right:8px;margin-bottom:8px; }
+.no-flex-gap .utility-options > * { margin-right:16px;margin-bottom:16px; }
+.no-flex-gap .stack-results > div > :not(:last-child) { margin-right:16px; }
+/* Column layouts need vertical spacing, not horizontal label spacing. */
+.no-flex-gap .nav-group-links > :not(:last-child) { margin-bottom:3px; }
+.no-flex-gap .document-list > :not(:last-child) { margin-bottom:6px; }
+.no-flex-gap .stack-results > :not(:last-child) { margin-bottom:10px; }
+.no-flex-gap .bit-group > :not(:last-child),
+.no-flex-gap .dropzone > :not(:last-child) { margin-right:0;margin-bottom:9px; }
+.no-flex-gap .utility-field > :not(:last-child) { margin-right:0;margin-bottom:8px; }
+/* HEX workspace, including nested view settings and the file chooser. */
+.no-flex-gap #tool-hexview .card-heading > :not(:last-child) { margin-right:8px; }
+.no-flex-gap #tool-hexview label > :not(:last-child) { margin-right:6px; }
+.no-flex-gap #tool-hexview .utility-field > :not(:last-child) { margin-right:0;margin-bottom:5px; }
+.no-flex-gap #tool-hexview .action-row > * { margin-right:6px;margin-bottom:6px; }
+.no-flex-gap .hexview-import-bar > * { margin-right:8px;margin-bottom:8px; }
+.no-flex-gap .hexview-range-bar > *,
+.no-flex-gap .hexview-search-controls > * { margin-right:10px;margin-bottom:6px; }
+.no-flex-gap #tool-hexview .hexview-view-actions > * { margin-right:18px;margin-bottom:6px; }
+.no-flex-gap .hexview-control-group > *,
+.no-flex-gap .hexview-custom-controls > * { margin-right:6px;margin-bottom:6px; }
+.no-flex-gap .hexview-copy-actions > * { margin-right:8px;margin-bottom:8px; }
+.no-flex-gap #tool-hexview .hexview-search-controls .utility-field > :not(:last-child) { margin-right:6px;margin-bottom:0; }
+.no-flex-gap #tool-hexview .hexview-settings-panel .hexview-view-actions > * { margin-right:0;margin-bottom:12px; }
+.no-flex-gap #tool-hexview .hexview-settings-panel .hexview-view-actions > :last-child { margin-bottom:0; }
+.no-flex-gap #tool-hexview .hexview-file-label > :not(input):not(:last-child) { margin-right:10px; }
+.no-flex-gap #tool-hexview .hexview-file-button > svg { margin-right:6px; }
+/* Explicit offsets are required on Firefox 52 (no inset shorthand). */
+#tool-hexview .hexview-file-label input { top:0;right:0;bottom:0;left:0; }
+@media(max-width:1150px) {
+  .no-flex-gap .config-bar > * { margin-right:20px;margin-bottom:14px; }
+}
+@media(max-width:650px) {
+  .no-flex-gap nav > :not(:last-child) { margin-right:5px; }
+  .no-flex-gap .topbar > :not(:last-child) { margin-right:12px; }
+  .no-flex-gap .topbar > div > :not(:last-child) { margin-right:9px; }
+  .no-flex-gap .topbar .topbar-actions > :not(:last-child) { margin-right:8px; }
+  .no-flex-gap .page-heading > :not(:last-child) { margin-right:13px; }
+  .no-flex-gap h1 > :not(:last-child),
+  .no-flex-gap .card-heading > :not(:last-child) { margin-right:8px; }
+  .no-flex-gap .config-bar > * { margin-right:12px;margin-bottom:12px; }
+  .no-flex-gap .config-group > :not(:last-child) { margin-right:10px; }
+  .no-flex-gap .card-heading > div > :not(:last-child) { margin-right:7px; }
+}
+
+@media(min-width:1450px){.no-flex-gap .bit-digits > *{margin-right:4px;margin-bottom:4px}}
+/* Hidden controls must not contribute fallback spacing. */
+.no-flex-gap [hidden]{margin:0!important}
+/* These labels/buttons also contain anonymous text flex items. */
+.no-flex-gap h2 > .step { margin-right:10px; }
+.no-flex-gap #tool-hexview .hexview-range-bar label > input,
+.no-flex-gap #tool-hexview .hexview-range-bar label > select,
+.no-flex-gap #tool-hexview .hexview-control-group > label > input,
+.no-flex-gap #tool-hexview .hexview-control-group > label > select,
+.no-flex-gap #tool-hexview .hexview-custom-controls > label > input { margin-left:6px; }

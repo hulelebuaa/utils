@@ -16,7 +16,7 @@ function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" 
 function _toPrimitive(t, e) { if ("object" != typeof t || !t) return t; var r; if ("undefined" != typeof Symbol && void 0 !== (r = t[Symbol.toPrimitive])) { var i = r.call(t, e || "default"); if ("object" != typeof i) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === e ? String : Number)(t); }
 importScripts('./compat.js');
 importScripts('./core.js');
-// Files are decoded in bounded chunks; conversion output is never placed in the DOM.
+// Files are read in bounded chunks; binary CRC consumes raw bytes without decoding.
 self.onmessage = ({
   data: {
     file,
@@ -112,7 +112,7 @@ self.onmessage = ({
         if (mode === 'to-hex') {
           parts.push((offset ? '\n' : '') + DevCore.bytesHex(bytes));
           count += bytes.length;
-        } else parse(decoder.decode(bytes, {
+        } else if (mode === 'crc-binary') consume(bytes);else parse(decoder.decode(bytes, {
           stream: true
         }), false);
         self.postMessage({
@@ -123,14 +123,14 @@ self.onmessage = ({
         _context.n = 1;
         break;
       case 4:
-        if (mode !== 'to-hex') parse(decoder.decode(), true);
-        if (count) {
+        if (mode === 'crc' || mode === 'to-bin') parse(decoder.decode(), true);
+        if (count || mode === 'crc-binary') {
           _context.n = 5;
           break;
         }
         throw Error('文件没有可转换或计算的字节。');
       case 5:
-        if (mode === 'crc') {
+        if (mode === 'crc' || mode === 'crc-binary') {
           if (p.refin !== p.refout) state = DevCore.reflect(state, p.width);
           self.postMessage({
             crc: ((state ^ p.xorout) & (p.width === 32 ? 0xffffffff : 2 ** p.width - 1)) >>> 0,

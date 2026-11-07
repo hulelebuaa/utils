@@ -62,6 +62,14 @@ async function waitFor(predicate){const deadline=Date.now()+5000;while(!predicat
   input('hexview-start','2');assert.equal(copyKey($('hexview-grid')).defaultPrevented,false);click('hexview-clear');assert.equal(copyKey($('hexview-grid')).defaultPrevented,false);
   Object.defineProperty($('hexview-file'),'files',{configurable:true,value:[new File([hexFixture],'packet.bin')]});event('hexview-file','change');await waitFor(()=>$('hexview-grid').querySelectorAll('[data-offset]').length===256);await tick();
   assert.ok($('hexview-copy').closest('article').contains($('hexview-grid')));assert.ok($('hexview-copy').classList.contains('primary'));
+  assert.equal($('hexview-page-total').textContent,'共 3 页');assert.equal($('hexview-page-input').value,'1');
+  $('hexview-pages').querySelector('[data-page="3"]').click();await waitFor(()=>$('hexview-grid').querySelector('[data-offset="512"]'));await tick();
+  assert.equal($('hexview-next').disabled,true);assert.equal($('hexview-pages').querySelector('[aria-current="page"]').textContent,'3');assert.equal($('hexview-start').value,'0x0');
+  input('hexview-page-input','2');$('hexview-page-input').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));await waitFor(()=>$('hexview-grid').querySelector('[data-offset="256"]'));await tick();
+  input('hexview-page-input','999');event('hexview-page-input','change');await waitFor(()=>$('hexview-grid').querySelector('[data-offset="512"]'));await tick();assert.equal($('hexview-page-input').value,'3');
+  for(const value of ['1.5','abc','9007199254740992']){input('hexview-page-input',value);event('hexview-page-input','change');await tick();assert.equal($('hexview-page-input').value,'3');}
+  input('hexview-page-input','');event('hexview-page-input','change');await tick();assert.equal($('hexview-page-input').value,'3');
+  input('hexview-page-input','0');event('hexview-page-input','change');await waitFor(()=>$('hexview-grid').querySelector('[data-offset="0"]'));await tick();assert.equal($('hexview-prev').disabled,true);
   select('hexview-width','8');await tick();assert.equal($('hexview-grid').firstChild.querySelectorAll('[data-offset]').length,8);assert.equal($('hexview-header').children.length,10);
   select('hexview-width','32');await tick();assert.equal($('hexview-grid').firstChild.querySelectorAll('[data-offset]').length,32);assert.equal($('hexview-header').children.length,34);select('hexview-width','16');await tick();
   for(const width of [64,128,256]){select('hexview-width',String(width));await tick();assert.equal($('hexview-grid').firstChild.querySelectorAll('[data-offset]').length,width);assert.equal($('hexview-header').children.length,width+2);assertAsciiSelection();}
@@ -90,12 +98,16 @@ async function waitFor(predicate){const deadline=Date.now()+5000;while(!predicat
   const lazyFile={name:'large.bin',size:largeSize,slice:(from,to)=>{reads.push([from,to]);return new Blob([Uint8Array.from({length:Math.min(to,largeSize)-from},(_,i)=>(from+i)%256)]);}};
   Object.defineProperty($('hexview-file'),'files',{configurable:true,value:[lazyFile]});event('hexview-file','change');await waitFor(()=>$('hexview-grid').querySelector('[data-offset="0"]'));await tick();
   assert.equal($('hexview-grid').querySelectorAll('[data-offset]').length,256);assert.ok(reads.every(([a,b])=>b-a<=4096));
+  assert.equal($('hexview-pages').children.length,8);assert.equal($('hexview-page-total').textContent,'共 32769 页');
+  $('hexview-pages').querySelector('[data-direction="next"]').click();await waitFor(()=>$('hexview-grid').querySelector('[data-offset="1280"]'));await tick();assert.equal($('hexview-page-input').value,'6');
+  assert.equal($('hexview-pages').children.length,9);$('hexview-pages').querySelector('[data-direction="prev"]').click();await waitFor(()=>$('hexview-grid').querySelector('[data-offset="0"]'));await tick();
+  $('hexview-pages').querySelector('[data-page="32769"]').click();await waitFor(()=>$('hexview-grid').querySelector('[data-offset="8388608"]'));await tick();assert.equal($('hexview-next').disabled,true);assert.equal($('hexview-grid').querySelectorAll('[data-offset]').length,3);assert.ok(reads.every(([a,b])=>b-a<=4096));
   input('hexview-start',String(largeSize-3));input('hexview-length','3');click('hexview-select');await waitFor(()=>$('hexview-grid').querySelector('[data-offset="'+(largeSize-3)+'"]'));await tick();
   assert.equal($('hexview-start').value,'0x800000');click('hexview-download');assert.deepEqual(Array.from(new Uint8Array(await downloads.at(-1).blob.arrayBuffer())),[0,1,2]);
   Object.defineProperty($('hexconvert-file'),'files',{configurable:true,value:[new File(['00 0x01 FF'],'bytes.hex')]});click('hexconvert-run');await waitFor(()=>$('hexconvert-status').textContent.includes('转换完成'));
   assert.equal(downloads.at(-1).name,'bytes.bin');assert.deepEqual(Array.from(new Uint8Array(await downloads.at(-1).blob.arrayBuffer())),[0,1,255]);
-  select('hexconvert-direction','to-hex');Object.defineProperty($('hexconvert-file'),'files',{configurable:true,value:[new File([new Uint8Array([0,1,255])],'bytes.bin')]});click('hexconvert-run');await waitFor(()=>$('hexconvert-run').disabled===false);assert.equal(await downloads.at(-1).blob.text(),'00 01 FF');
-  click('hexview-clear');assert.equal($('hexview-grid').children.length,0);assert.equal($('hexview-copy').disabled,true);
+  select('hexconvert-direction','to-hex');Object.defineProperty($('hexconvert-file'),'files',{configurable:true,value:[new File([new Uint8Array([0,1,255])],'bytes.bin')]});click('hexconvert-run');await waitFor(()=>$('hexconvert-run').disabled===false);assert.ok($('hexconvert-status').textContent.includes('转换完成'),$('hexconvert-status').textContent);assert.equal(downloads.at(-1).name,'bytes.hex');assert.equal(await downloads.at(-1).blob.text(),'00 01 FF');
+  click('hexview-clear');assert.equal($('hexview-grid').children.length,0);assert.equal($('hexview-copy').disabled,true);assert.equal($('hexview-page-total').textContent,'共 0 页');assert.equal($('hexview-page-input').disabled,true);assert.equal($('hexview-pages').querySelector('button').disabled,true);
   for(const key of ['batchtext','scaling','subnet','statistics']) {w.location.hash='#'+key;w.dispatchEvent(new w.Event('hashchange'));assert.equal($('tool-'+key).hidden,false);click(key+'-example');await tick();assert.ok($(key+'-output').value);assert.equal($(key+'-copy').disabled,false);click(key+'-copy');await tick();assert.equal(clipboard,$(key+'-output').value);click(key+'-download');assert.equal(downloads.at(-1).name,'DevBench-'+key+'.txt');}
   assert.equal($('batchtext-output').value,'apple\nbanana\norange');
   assert.ok($('subnet-output').value.includes('192.168.1.255'));
@@ -107,6 +119,13 @@ async function waitFor(predicate){const deadline=Date.now()+5000;while(!predicat
   Object.defineProperty($('crc-file'),'files',{configurable:true,value:[new File(['31 32\n33 34 35 36 37 38 39'],'sample.hex')]});
   event('crc-file','change'); await waitFor(()=>$('crc-file-status').textContent.includes('sample.hex'));
   assert.equal($('crc-value').textContent,'0x4B37');
+  Object.defineProperty($('crc-binary-file'),'files',{configurable:true,value:[new File(['123456789'],'sample.bin')]});
+  event('crc-binary-file','change');await waitFor(()=>$('crc-file-status').textContent.includes('sample.bin'));
+  assert.equal($('crc-value').textContent,'0x4B37');assert.equal($('crc-byte-count').textContent,'9 字节');assert.ok($('crc-file-status').textContent.includes('二进制原始字节'));
+  select('crc-preset','9');click('crc-calculate');await waitFor(()=>$('crc-value'));
+  assert.equal($('crc-value').textContent,'0xCBF43926');
+  select('crc-preset','0');
+  input('crc-input','01 03 00 00 00 0A');click('crc-calculate');assert.equal($('crc-value').textContent,'0xCDC5');assert.equal($('crc-file-status').textContent,'');
   Object.defineProperty($('crc-file'),'files',{configurable:true,value:[new File(['GG'],'invalid.txt')]});
   event('crc-file','change'); await waitFor(()=>$('crc-results').textContent==='文件导入失败');
   assert.equal($('checksum-results').textContent,'');

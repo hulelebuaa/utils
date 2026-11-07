@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),C=require('../browser-src/core');
-async function job(file,mode,p=C.presets[0]) {
+async function job(file,mode,p=C.presets[0],source='browser-src/file-worker.js') {
   let result;
   const ctx={TextDecoder,Uint8Array,Blob,DevCore:C,importScripts:()=>{},postMessage:data=>{if(data.progress===undefined)result=data;}};ctx.self=ctx;
-  vm.runInNewContext(fs.readFileSync('browser-src/file-worker.js','utf8'),ctx);
+  vm.runInNewContext(fs.readFileSync(source,'utf8'),ctx);
   await ctx.onmessage({data:{file,mode,p}});return result;
 }
 test('Pi inputs encode with correct precision and sign in both byte orders',()=>{
@@ -11,6 +11,26 @@ test('Pi inputs encode with correct precision and sign in both byte orders',()=>
     rows.forEach((r,i)=>{assert.equal(r.error,'');assert.equal(r.output,C.bytesHex(C.floatEncode(i<4?Math.PI:-Math.PI,width,le)));});
   }
 });
+for(const source of ['browser-src/file-worker.js','public/file-worker.js']) {
+  test(source+': binary CRC streams raw bytes across chunks for every preset and reflection combination',async()=>{
+    const bytes=Uint8Array.from({length:262144*2+17},(_,i)=>(i*73+255)%256),reads=[];
+    const blob=new Blob([bytes]),file={size:blob.size,slice:(from,to)=>{reads.push([from,to]);return blob.slice(from,to);}};
+    for(const p of [...C.presets,...[false,true].flatMap(refin=>[false,true].map(refout=>({...C.presets[2],refin,refout})))]){
+      const r=await job(file,'crc-binary',p,source);
+      assert.equal(r.error,undefined);assert.equal(r.count,bytes.length);assert.equal(r.crc,C.crc(bytes,p),p.name);assert.deepEqual({...r.sums},C.checksums(bytes));
+    }
+    assert.ok(reads.length>1);assert.ok(reads.every(([from,to])=>to-from<=262144));
+  });
+  test(source+': binary input preserves ASCII HEX, BOM, invalid UTF-8 and empty files',async()=>{
+    for(const bytes of [new TextEncoder().encode('31 32'),new Uint8Array([239,187,191,0,255,192,128,13,10]),new Uint8Array()]){
+      const r=await job(new Blob([bytes]),'crc-binary',C.presets[0],source);
+      assert.equal(r.error,undefined);assert.equal(r.crc,C.crc(bytes,C.presets[0]));assert.equal(r.count,bytes.length);assert.deepEqual({...r.sums},C.checksums(bytes));
+    }
+    const file=new Blob(['31 32']);
+    assert.equal((await job(file,'crc',C.presets[0],source)).crc,C.crc(C.parseHex('31 32'),C.presets[0]));
+    assert.notEqual((await job(file,'crc-binary',C.presets[0],source)).crc,(await job(file,'crc',C.presets[0],source)).crc);
+  });
+}
 test('streaming CRC agrees with every catalogue and reflection combination across chunk boundaries',async()=>{
   const bytes=Uint8Array.from({length:140000},(_,i)=>i%256),file=new Blob([C.bytesHex(bytes)]);
   for(const p of [...C.presets,...[false,true].flatMap(refin=>[false,true].map(refout=>({...C.presets[2],refin,refout})))]){

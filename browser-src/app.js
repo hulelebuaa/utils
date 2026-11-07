@@ -4,7 +4,14 @@ const $ = id => document.getElementById(id);
 const encoder = new TextEncoder();
 const decoder = () => new TextDecoder('utf-8',{fatal:true});
 let currentTool = 'float', toastTimer;
-function toast(message) { $('toast').textContent = message; $('toast').classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('visible'),2400); }
+function toast(message, tone) {
+  const node = $('toast');
+  node.textContent = message;
+  node.classList.toggle('copy-success', tone === 'copy-success');
+  node.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => node.classList.remove('visible'), tone === 'copy-success' ? 3600 : 2400);
+}
 function clearError() { $('error-banner').hidden = true; }
 function error(message) { $('error-banner').querySelector('p').textContent = message; $('error-banner').hidden = false; }
 function safely(fn) { return async (...args) => { clearError(); try { await fn(...args); } catch (e) { error(e.message || String(e)); } }; }
@@ -14,12 +21,42 @@ on('theme-choice','change',() => { DevTheme.setPreference($('theme-choice').valu
 function getSegment(id) { return $(id).querySelector('.selected').dataset.value; }
 function segment(id,callback) { $(id).addEventListener('click',safely(event => { const button = event.target.closest('button'); if (!button) return; $(id).querySelectorAll('button').forEach(b => { b.classList.toggle('selected',b === button); b.setAttribute('aria-pressed',String(b === button)); }); callback(); })); $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.classList.contains('selected')))); }
 function textValue(value) { return Object.is(value,-0) ? '-0' : String(value); }
-function download(content,name,type = 'application/octet-stream') { const blob = new Blob([content],{type}), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url),1500); }
-async function copy(value) {
+function download(content, name, type = 'application/octet-stream') {
+  var blob = new Blob([content], {type:type});
+  var url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.style.display = 'none';
+  // Firefox 52 ignores clicks on download links detached from the document.
+  document.body.appendChild(a);
+  try { a.click(); }
+  finally {
+    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 60000);
+  }
+}
+function copy(value) {
   if (!value || value === '—') throw new Error('暂无可复制的结果。');
-  if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
-  else { const area = document.createElement('textarea'); area.value = value; area.style.position = 'fixed'; area.style.left = '-9999px'; document.body.append(area); area.select(); const ok = document.execCommand('copy'); area.remove(); if (!ok) throw new Error('复制失败，请手动选择结果复制。'); }
-  toast('已复制到剪贴板');
+  function copied() { toast('已复制到剪贴板'); }
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(value).then(copied);
+  var active = document.activeElement, selection = window.getSelection ? window.getSelection() : null, ranges = [];
+  if (selection) for (var i = 0; i < selection.rangeCount; i++) ranges.push(selection.getRangeAt(i).cloneRange());
+  var area = document.createElement('textarea'), ok;
+  area.value = value;
+  area.style.cssText = 'position:fixed;left:-9999px;top:0;';
+  document.body.appendChild(area);
+  try {
+    area.focus();
+    area.select();
+    area.setSelectionRange(0, value.length);
+    ok = document.execCommand('copy');
+  } finally {
+    area.remove();
+    if (active && typeof active.focus === 'function') active.focus();
+    if (selection) { selection.removeAllRanges(); for (var j = 0; j < ranges.length; j++) selection.addRange(ranges[j]); }
+  }
+  if (!ok) throw new Error('复制失败，请手动选择结果复制。');
+  copied();
+  return Promise.resolve();
 }
 document.addEventListener('click',e => {
   const button = e.target.closest('[data-copy]');
@@ -218,16 +255,20 @@ function runFileJob(file,mode,p,onProgress) {
     worker.postMessage({file,mode,p});
   });
 }
-async function calculateCRCFile(file) {
+async function calculateCRCFile({file,mode}) {
   const revision=++crcFileRevision,p=readConfig('crc');
   $('crc-results').textContent='正在分块计算文件';$('checksum-results').replaceChildren();
   try {
-    const data=await runFileJob(file,'crc',p,progress=>{if(revision===crcFileRevision)$('crc-file-status').textContent='正在计算 '+Math.round(progress*100)+'%';});
+    const data=await runFileJob(file,mode,p,progress=>{if(revision===crcFileRevision)$('crc-file-status').textContent='正在计算 '+Math.round(progress*100)+'%';});
     if(revision!==crcFileRevision)return;
-    showCRC(data.crc,data.sums,data.count,p);$('crc-file-status').textContent='已计算：'+file.name+'（分块读取）';
+    showCRC(data.crc,data.sums,data.count,p);$('crc-file-status').textContent='已计算：'+file.name+'（'+(mode==='crc-binary'?'二进制原始字节':'HEX 文本解析字节')+'，分块读取）';
   } catch(e) {if(revision!==crcFileRevision)return;$('crc-results').textContent='文件导入失败';$('crc-file-status').textContent=e.message;throw e;}
 }
-on('crc-file','change',async()=>{const file=$('crc-file').files[0];if(!file)return;crcImportedFile=file;$('crc-input').value='';try{await calculateCRCFile(file);}finally{$('crc-file').value='';}});
+function bindCRCFile(id,mode) {
+  on(id,'change',async()=>{const file=$(id).files[0];if(!file)return;const imported={file,mode};crcImportedFile=imported;$('crc-input').value='';try{await calculateCRCFile(imported);}finally{$(id).value='';}});
+}
+bindCRCFile('crc-file','crc');
+bindCRCFile('crc-binary-file','crc-binary');
 $('crc-input').addEventListener('input',() => { ++crcFileRevision; crcImportedFile=null; $('crc-file-status').textContent = ''; });
 $('crc-example').addEventListener('click',() => { ++crcFileRevision; crcImportedFile=null; $('crc-file-status').textContent = ''; });
 
@@ -576,6 +617,9 @@ function invalidateRegex() {
   stopRegex(); $('regex-status').textContent = '输入已变更，等待执行'; $('regex-matches').replaceChildren();
   $('regex-output').value = ''; $('regex-download').disabled = true; regexOutputAction = null;
 }
+// Keep the built-in date example usable on engines without named groups.
+try { new RegExp('(?<year>\\d{4})'); }
+catch (_) { regexPresets.date.pattern = '\\b(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])\\b'; }
 function regexUI() {
   invalidateRegex(); const action = $('regex-action').value;
   $('regex-replacement-wrap').hidden = action !== 'replace'; $('regex-matches').hidden = action !== 'match';
@@ -715,11 +759,52 @@ on('sha-text','input',invalidateSHAText); on('sha-text-mode','change',invalidate
 on('sha-text-calculate','click',()=>{ invalidateSHAText(); const text=$('sha-text').value; if (text.length>262144) throw new Error('文本 / HEX 输入最多 256 Ki 字符。'); const bytes=$('sha-text-mode').value==='hex' ? C.parseHex(text) : encoder.encode(text); $('sha-text-result').textContent=new X.SHA256().update(bytes).digest(); });
 refreshFloat(); calcCRC(); generateCode(); convertInteger(); renderMD5(); base64UI(); convertAngle(); convertRotation(); regexUI(); convertTimeStamp(); convertTimeDate(); renderSHA(); navigate();
 
-on('hexconvert-run','click',async()=>{
-  const file=$('hexconvert-file').files[0];if(!file)throw Error('请先选择文件。');
-  const mode=$('hexconvert-direction').value,button=$('hexconvert-run');button.disabled=true;
-  try {const result=await runFileJob(file,mode,null,progress=>{$('hexconvert-status').textContent='正在转换 '+Math.round(progress*100)+'%';});
-    download(result.blob,file.name.replace(/\.[^.]*$/,'')+(mode==='to-bin'?'.bin':'.hex'),mode==='to-bin'?'application/octet-stream':'text/plain;charset=utf-8');
-    $('hexconvert-status').textContent='转换完成，已下载 · '+result.count+' 字节';
-  } catch(e){$('hexconvert-status').textContent=e.message;throw e;}finally{button.disabled=false;}
+var hexconvertURL = null;
+function clearHexconvertDownload() {
+  var link = $('hexconvert-download');
+  link.hidden = true;
+  link.removeAttribute('href');
+  link.removeAttribute('download');
+  if (hexconvertURL) URL.revokeObjectURL(hexconvertURL);
+  hexconvertURL = null;
+}
+on('hexconvert-file', 'change', function () { clearHexconvertDownload(); $('hexconvert-status').textContent = ''; });
+on('hexconvert-direction', 'change', function () { clearHexconvertDownload(); $('hexconvert-status').textContent = ''; });
+window.addEventListener('pagehide', clearHexconvertDownload);
+on('hexconvert-run', 'click', function () {
+  var file = $('hexconvert-file').files[0];
+  if (!file) throw Error('请先选择文件。');
+  var mode = $('hexconvert-direction').value, button = $('hexconvert-run');
+  clearHexconvertDownload();
+  button.disabled = true;
+  $('hexconvert-file').disabled = true;
+  $('hexconvert-direction').disabled = true;
+  $('hexconvert-status').textContent = '正在转换…';
+  function restore() {
+    button.disabled = false;
+    $('hexconvert-file').disabled = false;
+    $('hexconvert-direction').disabled = false;
+  }
+  return Promise.resolve().then(function () {
+    return runFileJob(file, mode, null, function (progress) {
+      $('hexconvert-status').textContent = '正在转换 ' + Math.round(progress * 100) + '%';
+    });
+  }).then(function (result) {
+    var previous = $('hexconvert-download'), link = previous.cloneNode(false);
+    link.textContent = previous.textContent;
+    previous.parentNode.replaceChild(link, previous);
+    hexconvertURL = URL.createObjectURL(result.blob);
+    link.href = hexconvertURL;
+    link.download = file.name.replace(/\.[^.]*$/, '') + (mode === 'to-bin' ? '.bin' : '.hex');
+    link.hidden = false;
+    restore();
+    $('hexconvert-status').textContent = '转换完成，文件已生成 · ' + result.count + ' 字节。若未自动下载，请点击“下载转换文件”。';
+    // This persistent, attached link also allows a direct user-initiated retry.
+    try { link.click(); } catch (_) { /* The visible link remains available. */ }
+  }).catch(function (e) {
+    clearHexconvertDownload();
+    $('hexconvert-status').textContent = '转换失败：' + e.message;
+    restore();
+    throw e;
+  });
 });
