@@ -106,13 +106,12 @@ function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length)
   } = {}) {
     if (!['decode', 'encode'].includes(direction)) throw new Error('请选择解析或编码。');
     if (![2, 10, 16].includes(base)) throw new Error('进制必须为 2、10 或 16。');
-    if (typeof input !== 'string' || input.length > 1048576) throw new Error('批量输入最多 1 Mi 字符。');
+    if (typeof input !== 'string') throw new Error('请提供批量输入文本。');
     var lines = input.split(/\r\n|\r|\n/),
       rows = [];
     var _loop = function _loop() {
       var source = lines[i].trim();
       if (!source) return 1; // continue
-      if (rows.length >= 10000) throw new Error('每批最多 10000 项。');
       var row = {
         line: i + 1,
         input: source

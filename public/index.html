@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./theme.css">
   <link rel="stylesheet" href="./layout-compat.css">
-  <script src="./core.js" defer></script><script src="./extras.js" defer></script><script src="./canid.js" defer></script><script src="./document-core.js" defer></script><script src="./document-html.js" defer></script><script src="./document-local.js" defer></script><script src="./utilities.js" defer></script><script src="./hexview.js" defer></script><script src="./app.js" defer></script><script src="./hexview-ui.js" defer></script><script src="./utilities-ui.js" defer></script><script src="./canid-ui.js" defer></script><script src="./document-ui.js" defer></script>
+  <script src="./core.js" defer></script><script src="./extras.js" defer></script><script src="./canid.js" defer></script><script src="./document-core.js" defer></script><script src="./document-html.js" defer></script><script src="./document-local.js" defer></script><script src="./utilities.js" defer></script><script src="./hexview.js" defer></script><script src="./file-processing.js" defer></script><script src="./app.js" defer></script><script src="./hexview-ui.js" defer></script><script src="./utilities-ui.js" defer></script><script src="./canid-ui.js" defer></script><script src="./document-ui.js" defer></script>
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -100,7 +100,7 @@
       </div>
     </nav>
     <p id="tool-search-empty" class="search-empty" hidden>没有找到匹配的工具</p>
-    <div class="sidebar-footer"><span><i class="local-dot"></i>数据仅在本地处理</span><span>v1.12.9</span></div>
+    <div class="sidebar-footer"><span><i class="local-dot"></i>数据仅在本地处理</span><span>v1.12.10</span></div>
   </aside>
   <div class="workspace">
     <header class="topbar"><div class="breadcrumb"><svg><use href="#i-grid"/></svg><span>工作空间</span><span class="slash">/</span><strong id="breadcrumb">浮点数转换</strong></div><div class="topbar-actions"><span class="local-badge"><i></i>离线可用</span><label class="theme-control" for="theme-choice"><svg aria-hidden="true"><use href="#i-theme"/></svg><select id="theme-choice" aria-label="界面主题"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">暗黑</option></select></label></div></header>
@@ -118,7 +118,7 @@
         <div id="float-batch" hidden>
           <div class="config-bar"><div class="config-group"><label for="float-batch-direction">转换方向</label><select id="float-batch-direction"><option value="encode">浮点数 → 十六进制</option><option value="decode">十六进制 → 浮点数</option></select></div><button class="secondary" id="float-batch-example">载入样例</button></div>
           <div class="work-grid">
-            <article class="card"><div class="card-heading"><h2>批量输入</h2><button class="text-button" id="float-batch-clear">清空</button></div><label for="float-batch-input" id="float-batch-label">浮点数值 <span>每行一个，支持科学计数法</span></label><textarea id="float-batch-input" class="mono" rows="12" spellcheck="false" aria-describedby="float-batch-help" placeholder="1.0&#10;-0.125&#10;3.1415926&#10;Infinity"></textarea><p class="quiet" id="float-batch-help">每行一项，忽略空行；最多 10000 项、1 Mi 字符。错误行会单独标记，其他行继续转换。</p><button class="primary full" id="float-batch-convert">批量转换 <svg><use href="#i-arrow"/></svg></button></article>
+            <article class="card"><div class="card-heading"><h2>批量输入</h2><button class="text-button" id="float-batch-clear">清空</button></div><label for="float-batch-input" id="float-batch-label">浮点数值 <span>每行一个，支持科学计数法</span></label><textarea id="float-batch-input" class="mono" rows="12" spellcheck="false" aria-describedby="float-batch-help" placeholder="1.0&#10;-0.125&#10;3.1415926&#10;Infinity"></textarea><p class="quiet" id="float-batch-help">每行一项，忽略空行；大量输入会自动分块转换。错误行会单独标记，其他行继续转换。</p><button class="primary full" id="float-batch-convert">批量转换 <svg><use href="#i-arrow"/></svg></button></article>
             <article class="card"><div class="card-heading"><h2>转换结果</h2><span class="mini-label" id="float-batch-meta">Float32 · LE</span></div><label for="float-batch-output">逐行结果 <span>按非空输入行的原始顺序输出</span></label><textarea id="float-batch-output" class="mono" rows="12" readonly spellcheck="false" placeholder="转换后显示结果，错误会标出原始行号"></textarea><p class="quiet" id="float-batch-stats" role="status" aria-live="polite">等待批量转换</p><div class="action-row"><button class="secondary" id="float-batch-copy" data-copy="float-batch-output" disabled>复制全部</button><button class="secondary" id="float-batch-download" disabled><svg><use href="#i-down"/></svg>下载 .txt</button></div></article>
           </div>
         </div>
@@ -200,8 +200,24 @@
         <div class="info-strip"><span class="info-icon">i</span><p>按 RFC 9562 生成 UUID v4，版本位固定为 4，变体位为 10。随机数据来自浏览器加密随机数接口；刷新或再次点击会生成新的一批。</p></div>
       </section>
       <section id="tool-angle" class="tool-panel" hidden>
-        <div class="config-bar"><div class="config-group"><span>输入格式</span><div class="segmented" id="angle-mode"><button data-value="degrees" class="selected">十进制度 °</button><button data-value="dms">度分秒 DMS</button><button data-value="radians">弧度 rad</button></div></div></div>
-        <div class="work-grid"><article class="card"><div class="card-heading"><h2>输入角度</h2><span class="mini-label">DEGREES ↔ RADIANS</span></div><label for="angle-input" id="angle-input-label">十进制度</label><input id="angle-input" class="mono large-input" value="180" autocomplete="off" spellcheck="false"><p class="param-help" id="angle-help">支持正负数与科学计数法，例如 180、-45.5、1e2。</p><div class="example-row" id="angle-examples"><span>试一试</span><button data-angle-example="0">0°</button><button data-angle-example="90">90°</button><button data-angle-example="180">180°</button><button data-angle-example="-45.5">−45.5°</button></div><button class="primary full" id="angle-convert">转换角度 <svg><use href="#i-arrow"/></svg></button><div class="preset-check">rad = deg × π / 180<br>deg = ±(度 + 分 / 60 + 秒 / 3600)</div></article><article class="card"><div class="card-heading"><h2>转换结果</h2><span class="quiet" id="angle-status" aria-live="polite">等待转换</span></div><div class="result-box"><div class="result-label">弧度 rad<button class="icon-button" data-copy="angle-radians" aria-label="复制弧度"><svg><use href="#i-copy"/></svg></button></div><output id="angle-radians" class="decimal-result">—</output><div class="result-foot" id="angle-pi">—</div></div><div class="inline-result"><div><label>十进制度 °</label><output class="mono" id="angle-degrees">—</output></div><button class="icon-button" data-copy="angle-degrees" aria-label="复制十进制度"><svg><use href="#i-copy"/></svg></button></div><div class="inline-result"><div><label>度分秒 DMS</label><output class="mono" id="angle-dms">—</output></div><button class="icon-button" data-copy="angle-dms" aria-label="复制度分秒"><svg><use href="#i-copy"/></svg></button></div></article></div>
+        <div class="config-bar"><div class="config-group"><span>转换模式</span><div class="segmented" id="angle-view"><button data-value="single" class="selected">单项转换</button><button data-value="batch">批量转换</button></div></div><div class="config-group"><span>输入格式</span><div class="segmented" id="angle-mode"><button data-value="degrees" class="selected">十进制度 °</button><button data-value="dms">度分秒 DMS</button><button data-value="radians">弧度 rad</button></div></div></div>
+        <div class="work-grid" id="angle-single"><article class="card"><div class="card-heading"><h2>输入角度</h2><span class="mini-label">DEGREES ↔ RADIANS</span></div><label for="angle-input" id="angle-input-label">十进制度</label><input id="angle-input" class="mono large-input" value="180" autocomplete="off" spellcheck="false"><p class="param-help" id="angle-help">支持正负数与科学计数法，例如 180、-45.5、1e2。</p><div class="example-row" id="angle-examples"><span>试一试</span><button data-angle-example="0">0°</button><button data-angle-example="90">90°</button><button data-angle-example="180">180°</button><button data-angle-example="-45.5">−45.5°</button></div><button class="primary full" id="angle-convert">转换角度 <svg><use href="#i-arrow"/></svg></button><div class="preset-check">rad = deg × π / 180<br>deg = ±(度 + 分 / 60 + 秒 / 3600)</div></article><article class="card"><div class="card-heading"><h2>转换结果</h2><span class="quiet" id="angle-status" aria-live="polite">等待转换</span></div><div class="result-box"><div class="result-label">弧度 rad<button class="icon-button" data-copy="angle-radians" aria-label="复制弧度"><svg><use href="#i-copy"/></svg></button></div><output id="angle-radians" class="decimal-result">—</output><div class="result-foot" id="angle-pi">—</div></div><div class="inline-result"><div><label>十进制度 °</label><output class="mono" id="angle-degrees">—</output></div><button class="icon-button" data-copy="angle-degrees" aria-label="复制十进制度"><svg><use href="#i-copy"/></svg></button></div><div class="inline-result"><div><label>度分秒 DMS</label><output class="mono" id="angle-dms">—</output></div><button class="icon-button" data-copy="angle-dms" aria-label="复制度分秒"><svg><use href="#i-copy"/></svg></button></div></article></div>
+        <div class="work-grid" id="angle-batch" hidden>
+          <article class="card">
+            <div class="card-heading"><h2>批量输入</h2><div><button class="text-button" id="angle-batch-example">载入样例</button><button class="text-button" id="angle-batch-clear">清空</button></div></div>
+            <label for="angle-batch-input" id="angle-batch-label">十进制度（每行一项）</label>
+            <textarea id="angle-batch-input" class="mono" rows="12" spellcheck="false" aria-describedby="angle-batch-help"></textarea>
+            <p class="quiet" id="angle-batch-help">每行一项，忽略空行。度分秒可写成 30°15′20″ 或 30:15:20，弧度支持 π 表达式。大量输入会自动分块转换。</p>
+            <button class="primary full" id="angle-batch-convert">批量转换 <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </article>
+          <article class="card">
+            <div class="card-heading"><h2>转换结果</h2><span class="mini-label">DEG · DMS · RAD</span></div>
+            <label for="angle-batch-output">逐行结果 <span>Tab 分列，可粘贴到表格</span></label>
+            <textarea id="angle-batch-output" class="mono canid-batch-output" rows="12" readonly spellcheck="false" wrap="off" placeholder="转换后显示十进制度、度分秒、弧度和逐行错误"></textarea>
+            <p class="quiet" id="angle-batch-stats" role="status" aria-live="polite">等待批量转换</p>
+            <div class="action-row"><button class="secondary" id="angle-batch-copy" data-copy="angle-batch-output" disabled>复制全部</button><button class="secondary" id="angle-batch-download" disabled><svg aria-hidden="true"><use href="#i-down"/></svg>下载 .tsv</button></div>
+          </article>
+        </div>
         <div class="info-strip"><span class="info-icon">i</span><p>度分秒分为正负号、度、分、秒四个独立控件。负号作用于整个角度，例如 − / 0 / 30 / 0 表示 −0.5°；分、秒须在 [0, 60) 内。结果保留多圈角度，不自动折算到 0–360°；度分秒的秒最多显示 6 位小数。</p></div>
       </section>
       <section id="tool-rotation" class="tool-panel" hidden>
@@ -309,7 +325,18 @@
     <div class="action-row"><button class="secondary" data-copy="hexview-output">复制解释结果</button></div>
   </article>
   <details class="card hexconvert-card" open><summary>HEX 文本文件 ↔ 二进制文件</summary>
-    <div class="hexconvert-fields"><label class="utility-field" for="hexconvert-direction"><span>转换方向</span><select id="hexconvert-direction"><option value="to-bin">HEX 文本 → 二进制 .bin</option><option value="to-hex">二进制 → HEX 文本 .hex</option></select></label><label class="utility-field" for="hexconvert-file"><span>选择源文件</span><input type="file" id="hexconvert-file"></label><button class="primary" id="hexconvert-run">转换并下载</button></div>
+    <div class="hexconvert-fields">
+      <label class="utility-field" for="hexconvert-direction"><span>转换方向</span><select id="hexconvert-direction"><option value="to-bin">HEX 文本 → 二进制 .bin</option><option value="to-hex">二进制 → HEX 文本 .hex</option></select></label>
+      <label class="utility-field" for="hexconvert-file">
+        <span id="hexconvert-file-label">选择源文件</span>
+        <span class="hexview-file-label">
+          <span class="hexview-file-button"><svg aria-hidden="true"><use href="#i-upload"/></svg>选择文件</span>
+          <span id="hexconvert-filename" class="hexview-filename">未选择文件</span>
+          <input type="file" id="hexconvert-file" aria-labelledby="hexconvert-file-label" aria-describedby="hexconvert-filename">
+        </span>
+      </label>
+      <button class="primary" id="hexconvert-run"><svg aria-hidden="true"><use href="#i-down"/></svg>转换并下载</button>
+    </div>
     <p class="quiet">转换完成后自动下载；若未开始下载，可点击下方“下载转换文件”。不展示文件内容。HEX 使用纯字节文本，支持 0x 前缀与常见分隔符，不支持 Intel HEX 记录。</p><p id="hexconvert-status" class="quiet" role="status"></p><a id="hexconvert-download" class="primary" hidden>下载转换文件</a>
   </details>
   <details class="hexview-help" open><summary>操作与格式说明</summary><p class="quiet">单击字节选择，Shift+单击扩展范围；Ctrl+C / ⌘C 复制选区 HEX。偏移与长度支持十进制或 0x 前缀。查询整个文件，包含重叠匹配，Enter 执行查找。字节序只影响数值解释。二进制文件按页读取，无大小限制；粘贴 HEX 最多解码 4 MiB，不支持 hexdump 偏移列或 Intel HEX 记录。选区文本仅预览前 4096 字节，所有数值从选区起点读取。</p></details>

@@ -1,8 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),C=require('../browser-src/core');
 async function job(file,mode,p=C.presets[0],source='browser-src/file-worker.js') {
   let result;
-  const ctx={TextDecoder,Uint8Array,Blob,DevCore:C,importScripts:()=>{},postMessage:data=>{if(data.progress===undefined)result=data;}};ctx.self=ctx;
-  vm.runInNewContext(fs.readFileSync(source,'utf8'),ctx);
+  const ctx=vm.createContext({TextDecoder,Uint8Array,Blob,DevCore:C,importScripts:()=>{},postMessage:data=>{if(data.progress===undefined)result=data;}});ctx.self=ctx;
+  vm.runInContext(fs.readFileSync(source.replace('file-worker.js','file-processing.js'),'utf8'),ctx);
+  vm.runInContext(fs.readFileSync(source,'utf8'),ctx);
   await ctx.onmessage({data:{file,mode,p}});return result;
 }
 test('Pi inputs encode with correct precision and sign in both byte orders',()=>{
@@ -29,6 +30,15 @@ for(const source of ['browser-src/file-worker.js','public/file-worker.js']) {
     const file=new Blob(['31 32']);
     assert.equal((await job(file,'crc',C.presets[0],source)).crc,C.crc(C.parseHex('31 32'),C.presets[0]));
     assert.notEqual((await job(file,'crc-binary',C.presets[0],source)).crc,(await job(file,'crc',C.presets[0],source)).crc);
+  });
+  test(source+': HEX conversion reports encoding failures and locates invalid characters across chunks',async()=>{
+    const encoding=await job(new Blob([new Uint8Array([0xff,0x80])]),'to-bin',null,source);
+    assert.match(encoding.error,/第 1–2 字节.*UTF-8/);
+    const invalid=await job(new Blob([' '.repeat(262143)+'\r\n00 G1']),'to-bin',null,source);
+    assert.match(invalid.error,/第 2 行、第 4 列.*"G"/);
+    assert.equal(invalid.blob,undefined);
+    assert.match((await job(new Blob(['00 0']),'to-bin',null,source)).error,/文件末尾.*不完整/);
+    assert.match((await job(new Blob([':1000000000']),'to-bin',null,source)).error,/不支持 Intel HEX/);
   });
 }
 test('streaming CRC agrees with every catalogue and reflection combination across chunk boundaries',async()=>{

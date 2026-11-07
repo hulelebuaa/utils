@@ -177,7 +177,6 @@ var JSBI = typeof module === 'object' && module.exports ? require('../public/ven
   function floatBatch(input, width, little, direction) {
     if (![32, 64].includes(width)) throw new Error('仅支持 32 / 64 位浮点数。');
     if (!['encode', 'decode'].includes(direction)) throw new Error('请选择有效的转换方向。');
-    if (input.length > 1048576) throw new Error('批量输入最多 1 Mi 字符。');
     var rows = [];
     var _iterator5 = _createForOfIteratorHelper(input.split(/\r\n|\r|\n/).entries()),
       _step5;
@@ -188,7 +187,6 @@ var JSBI = typeof module === 'object' && module.exports ? require('../public/ven
           line = _step5$value[1];
         var value = line.trim();
         if (!value) continue;
-        if (rows.length === 10000) throw new Error('每批最多转换 10000 项，请分批处理。');
         var row = {
           line: index + 1,
           input: value,

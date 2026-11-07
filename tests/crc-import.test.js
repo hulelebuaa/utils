@@ -17,6 +17,7 @@ function harness(directory) {
       this.context=vm.createContext({TextDecoder,Uint8Array,Blob,DevCore:C,importScripts(){}});
       this.context.self=this.context;
       this.context.postMessage=data=>{if(!this.terminated)this.onmessage({data});};
+      vm.runInContext(fs.readFileSync(directory+'/file-processing.js','utf8'),this.context);
       vm.runInContext(fs.readFileSync(directory+'/file-worker.js','utf8'),this.context);
     }
     postMessage(data){this.context.onmessage({data}).catch(()=>this.onerror());}

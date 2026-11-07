@@ -666,7 +666,7 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
     if ($('hexview-copy').disabled || !bytes.length) throw Error('请先应用有效的字节选区。');
     H.range(bytes, start, length);
     var data = bytes, from = start, count = length;
-    $('hexview-copy-status').textContent = '正在复制…';
+    $('hexview-copy-status').textContent = '';
     function failed(e) {
       if (bytes === data) $('hexview-copy-status').textContent = '复制失败，请重试';
       U.toast('复制失败，请重试');
@@ -687,7 +687,6 @@ function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { 
     return Promise.resolve(pending).then(function () {
       var message = '已复制 ' + count + ' 字节 HEX';
       U.toast(message, 'copy-success');
-      if (bytes === data && start === from && length === count) $('hexview-copy-status').textContent = message;
     }, failed);
   }
   on('hexview-copy', 'click', copySelected);

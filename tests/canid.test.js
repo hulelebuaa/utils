@@ -82,11 +82,9 @@ test('CAN ID batch: both directions, separators, CR/LF, blank lines and isolated
   assert.deepEqual(CAN.batch('10\n0x10\n0b10',{base:10}).map(row => row.result.id),[10,16,2]);
 });
 
-test('CAN ID batch: empty input, invalid options and resource limits',() => {
+test('CAN ID batch: invalid options are rejected and input above the former limits is accepted',() => {
   assert.throws(() => CAN.batch(' \r\n\t'));
   assert.throws(() => CAN.batch('0',{direction:'other'}));
   assert.throws(() => CAN.batch('0',{base:8}));
-  assert.throws(() => CAN.batch('0'.repeat(1048577)));
-  assert.throws(() => CAN.batch('0\n'.repeat(10001)));
-  assert.equal(CAN.batch('0\n'.repeat(10000)).length,10000);
+  assert.equal(CAN.batch((' '.repeat(110)+'0\n').repeat(10001)).length,10001);
 });

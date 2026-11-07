@@ -72,13 +72,11 @@ test('Float batches isolate bad rows, skip blanks and preserve original line num
   assert.equal(decoded[2].output,'1'); assert.match(decoded[3].error,/恰好 4 个字节/);
   assert.ok(C.floatBatch('bad\ninvalid',32,false,'encode').every(row => row.error));
 });
-test('Float batches reject empty input, invalid settings and oversized batches',() => {
+test('Float batches accept input above the former limits and reject invalid settings',() => {
   assert.throws(() => C.floatBatch(' \n\t',32,false,'encode'),/每行输入/);
   assert.throws(() => C.floatBatch('1',16,false,'encode'),/32 \/ 64/);
   assert.throws(() => C.floatBatch('1',32,false,'other'),/转换方向/);
-  assert.equal(C.floatBatch('1\n'.repeat(10000),32,true,'encode').length,10000);
-  assert.throws(() => C.floatBatch('1\n'.repeat(10001),32,true,'encode'),/10000 项/);
-  assert.throws(() => C.floatBatch('1'.repeat(1048577),32,true,'encode'),/1 Mi 字符/);
+  assert.equal(C.floatBatch((' '.repeat(110)+'1\n').repeat(10001),32,true,'encode').length,10001);
 });
 test('MD5 RFC1321 vectors',() => {
   for (const [input,expected] of [

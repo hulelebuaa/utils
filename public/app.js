@@ -79,7 +79,7 @@ function segment(id, callback) {
       b.classList.toggle('selected', b === button);
       b.setAttribute('aria-pressed', String(b === button));
     });
-    callback();
+    return callback();
   }));
   $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains('selected'))));
 }
@@ -139,12 +139,59 @@ document.addEventListener('click', e => {
     }, null, null, null, Promise);
   })();
 });
-window.DevUI = {
-  safely,
-  copy,
-  download,
-  toast
-};
+// Convert bounded groups of complete lines and yield between groups for large inputs.
+var lineBatchRevisions = {};
+function invalidateLineBatch(prefix, message) {
+  lineBatchRevisions[prefix] = (lineBatchRevisions[prefix] || 0) + 1;
+  $(prefix + '-output').value = '';
+  $(prefix + '-stats').textContent = message || '等待批量转换';
+  $(prefix + '-copy').disabled = true;
+  $(prefix + '-download').disabled = true;
+}
+function runLineBatch(prefix, convertChunk, formatRow, header) {
+  invalidateLineBatch(prefix);
+  var revision = lineBatchRevisions[prefix];
+  var input = $(prefix + '-input').value;
+  var breaks = /\r\n|\r|\n/g;
+  var parts = header ? [header] : [];
+  var position = 0, lineOffset = 0, count = 0, failed = 0;
+  function step() {
+    if (revision !== lineBatchRevisions[prefix]) return;
+    var end = input.length, next = input.length, lineCount = 0;
+    for (var i = 0; i < 512; i++) {
+      var match = breaks.exec(input);
+      if (!match) break;
+      lineCount++;
+      if (lineCount === 512 || breaks.lastIndex - position >= 65536) {
+        end = match.index;
+        next = breaks.lastIndex;
+        break;
+      }
+    }
+    var chunk = input.slice(position, end);
+    if (chunk.trim()) {
+      var rows = convertChunk(chunk);
+      parts.push(rows.map(function (row) {
+        if (row.error) failed++;
+        count++;
+        return formatRow(row, row.line + lineOffset);
+      }).join('\n'));
+    }
+    lineOffset += lineCount;
+    position = next;
+    if (position < input.length) {
+      $(prefix + '-stats').textContent = '正在分块转换 ' + Math.floor(position / input.length * 100) + '%';
+      return new Promise(function (resolve) { setTimeout(resolve, 0); }).then(step);
+    }
+    if (!count) throw new Error('请每行输入一项待转换数据。');
+    $(prefix + '-output').value = parts.join('\n');
+    $(prefix + '-stats').textContent = '共 ' + count + ' 项 · 成功 ' + (count - failed) + ' 项 · 失败 ' + failed + ' 项' + (failed ? ' · 错误已标出原始行号' : '');
+    $(prefix + '-copy').disabled = false;
+    $(prefix + '-download').disabled = false;
+  }
+  return step();
+}
+window.DevUI = {safely,copy,download,toast,runLineBatch,invalidateLineBatch};
 $('error-banner').querySelector('button').addEventListener('click', clearError);
 var pageMeta = {
   hexview: ['HEX 报文查看器', 'HEX & ASCII', 'BYTES & INTERPRETATION', '按偏移查看字节，选择字段，解释整数、浮点数与文本。', 'hexview'],
@@ -300,10 +347,7 @@ function refreshFloat() {
   $('bit-origin').textContent = '来自左侧编码结果';
 }
 function invalidateFloatBatch() {
-  $('float-batch-output').value = '';
-  $('float-batch-stats').textContent = '输入或设置已变更，等待批量转换';
-  $('float-batch-copy').disabled = true;
-  $('float-batch-download').disabled = true;
+  invalidateLineBatch('float-batch', '输入或设置已变更，等待批量转换');
 }
 function floatBatchUI() {
   var _floatSettings4 = floatSettings(),
@@ -317,16 +361,12 @@ function floatBatchUI() {
   invalidateFloatBatch();
 }
 function convertFloatBatch() {
-  invalidateFloatBatch();
-  var _floatSettings5 = floatSettings(),
-    width = _floatSettings5.width,
-    little = _floatSettings5.little,
-    rows = C.floatBatch($('float-batch-input').value, width, little, $('float-batch-direction').value);
-  var failed = rows.filter(row => row.error).length;
-  $('float-batch-output').value = rows.map(row => row.error ? `错误（第 ${row.line} 行）：${row.error}` : row.output).join('\n');
-  $('float-batch-stats').textContent = `共 ${rows.length} 项 · 成功 ${rows.length - failed} 项 · 失败 ${failed} 项${failed ? ' · 错误已标出原始行号' : ''}`;
-  $('float-batch-copy').disabled = false;
-  $('float-batch-download').disabled = false;
+  var settings = floatSettings(), direction = $('float-batch-direction').value;
+  return runLineBatch('float-batch', function (chunk) {
+    return C.floatBatch(chunk, settings.width, settings.little, direction);
+  }, function (row, line) {
+    return row.error ? '错误（第 ' + line + ' 行）：' + row.error : row.output;
+  });
 }
 segment('float-mode', () => {
   var batch = getSegment('float-mode') === 'batch';
@@ -338,7 +378,7 @@ segment('float-mode', () => {
 segment('float-width', refreshFloat);
 segment('float-endian', () => {
   refreshFloat();
-  if (getSegment('float-mode') === 'batch' && $('float-batch-input').value.trim()) convertFloatBatch();
+  if (getSegment('float-mode') === 'batch' && $('float-batch-input').value.trim()) return convertFloatBatch();
 });
 on('float-batch-direction', 'change', floatBatchUI);
 on('float-batch-input', 'input', invalidateFloatBatch);
@@ -346,7 +386,7 @@ on('float-batch-convert', 'click', convertFloatBatch);
 on('float-batch-input', 'keydown', e => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
     e.preventDefault();
-    convertFloatBatch();
+    return convertFloatBatch();
   }
 });
 on('float-batch-clear', 'click', () => {
@@ -359,7 +399,7 @@ on('float-batch-example', 'click', () => {
     little = _floatSettings6.little,
     values = ['1', '-0.125', '3.1415926', '-0', '1e-40', 'Infinity', 'NaN'];
   $('float-batch-input').value = ($('float-batch-direction').value === 'decode' ? values.map(value => C.bytesHex(C.floatEncode(value, width, little))) : values).join('\n');
-  convertFloatBatch();
+  return convertFloatBatch();
 });
 on('float-batch-download', 'click', () => {
   if (!$('float-batch-output').value) throw new Error('请先完成批量转换。');
@@ -479,27 +519,33 @@ on('crc-calculate', 'click', () => crcImportedFile ? calculateCRCFile(crcImporte
 var crcFileRevision = 0;
 var crcImportedFile = null;
 function runFileJob(file, mode, p, onProgress) {
-  return new Promise((resolve, reject) => {
-    var worker = new Worker('./file-worker.js');
-    worker.onmessage = ({
-      data
-    }) => {
-      if (data.progress !== undefined) {
-        if (onProgress) onProgress(data.progress);
-        return;
-      }
-      worker.terminate();
-      if (data.error) reject(Error(data.error));else resolve(data);
-    };
-    worker.onerror = () => {
-      worker.terminate();
-      reject(Error('文件处理失败，请重试。'));
-    };
-    worker.postMessage({
-      file,
-      mode,
-      p
+  function localJob() {
+    return Promise.resolve().then(function () {
+      return DevFileProcessing(file, mode, p, onProgress, true);
     });
+  }
+  if (typeof Worker !== 'function' || (typeof location !== 'undefined' && location.protocol === 'file:')) return localJob();
+  return new Promise(function (resolve, reject) {
+    var worker;
+    function fallback() {
+      if (worker) worker.terminate();
+      resolve(localJob());
+    }
+    try {
+      worker = new Worker('./file-worker.js');
+      worker.onmessage = function (event) {
+        var data = event.data;
+        if (data.progress !== undefined) {
+          if (onProgress) onProgress(data.progress);
+          return;
+        }
+        worker.terminate();
+        if (data.error) reject(Error(data.error));
+        else resolve(data);
+      };
+      worker.onerror = fallback;
+      worker.postMessage({file:file, mode:mode, p:p});
+    } catch (_) { fallback(); }
   });
 }
 function calculateCRCFile({
@@ -1244,7 +1290,9 @@ segment('angle-mode', () => {
     _iterator3.f();
   }
   invalidateAngle();
-  $(mode === 'dms' ? 'angle-input-dms-degrees' : 'angle-input').focus();
+  updateAngleBatchMode();
+  if (getSegment('angle-view') === 'batch') $('angle-batch-input').focus();
+  else $(mode === 'dms' ? 'angle-input-dms-degrees' : 'angle-input').focus();
 });
 $('angle-examples').addEventListener('click', safely(e => {
   var button = e.target.closest('[data-angle-example]');
@@ -1263,6 +1311,55 @@ on('angle-input-dms-fields', 'change', invalidateAngle);
 on('angle-input-dms-fields', 'keydown', e => {
   if (e.key === 'Enter') convertAngle();
 });
+function updateAngleBatchMode() {
+  var mode = getSegment('angle-mode'), meta = angleModes[mode];
+  $('angle-batch-label').textContent = meta.label + '（每行一项）';
+  $('angle-batch-input').placeholder = meta.examples.map(function (example) { return example[0]; }).join('\n');
+  invalidateLineBatch('angle-batch');
+}
+function convertAngleBatch() {
+  var mode = getSegment('angle-mode');
+  return runLineBatch('angle-batch', function (chunk) {
+    var rows = [];
+    chunk.split(/\r\n|\r|\n/).forEach(function (line, index) {
+      if (!line.trim()) return;
+      try { rows.push({line:index + 1, result:C.convertAngle(line, mode)}); }
+      catch (e) { rows.push({line:index + 1, error:e.message}); }
+    });
+    return rows;
+  }, function (row, line) {
+    if (row.error) return [line, '', '', '', row.error].join('\t');
+    var result = row.result;
+    return [line, textValue(result.degrees), result.dms, textValue(result.radians), ''].join('\t');
+  }, '原始行号\t十进制度 °\t度分秒 DMS\t弧度 rad\t错误');
+}
+segment('angle-view', function () {
+  var batch = getSegment('angle-view') === 'batch';
+  $('angle-single').hidden = batch;
+  $('angle-batch').hidden = !batch;
+  if (batch) $('angle-batch-input').focus();
+});
+on('angle-batch-input', 'input', function () { invalidateLineBatch('angle-batch'); });
+on('angle-batch-input', 'keydown', function (event) {
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    return convertAngleBatch();
+  }
+});
+on('angle-batch-convert', 'click', convertAngleBatch);
+on('angle-batch-example', 'click', function () {
+  $('angle-batch-input').value = $('angle-batch-input').placeholder;
+  return convertAngleBatch();
+});
+on('angle-batch-clear', 'click', function () {
+  $('angle-batch-input').value = '';
+  invalidateLineBatch('angle-batch');
+});
+on('angle-batch-download', 'click', function () {
+  var output = $('angle-batch-output').value;
+  if (output) download('\uFEFF' + output + '\n', 'angles.tsv', 'text/tab-separated-values;charset=utf-8');
+});
+updateAngleBatchMode();
 var rotationAngleFields = [['rotation-roll', 'Roll', 0], ['rotation-pitch', 'Pitch', 0], ['rotation-yaw', 'Yaw', 90], ['rotation-axis-angle', '轴角', 90]];
 for (var _i17 = 0, _rotationAngleFields = rotationAngleFields; _i17 < _rotationAngleFields.length; _i17++) {
   var _rotationAngleFields$ = _slicedToArray(_rotationAngleFields[_i17], 3),
@@ -2033,7 +2130,13 @@ function clearHexconvertDownload() {
   if (hexconvertURL) URL.revokeObjectURL(hexconvertURL);
   hexconvertURL = null;
 }
-on('hexconvert-file', 'change', function () { clearHexconvertDownload(); $('hexconvert-status').textContent = ''; });
+on('hexconvert-file', 'change', function () {
+  var file = $('hexconvert-file').files[0], filename = $('hexconvert-filename');
+  filename.textContent = file ? file.name : '未选择文件';
+  filename.title = file ? file.name : '';
+  clearHexconvertDownload();
+  $('hexconvert-status').textContent = '';
+});
 on('hexconvert-direction', 'change', function () { clearHexconvertDownload(); $('hexconvert-status').textContent = ''; });
 window.addEventListener('pagehide', clearHexconvertDownload);
 on('hexconvert-run', 'click', function () {
@@ -2068,7 +2171,7 @@ on('hexconvert-run', 'click', function () {
     try { link.click(); } catch (_) { /* The visible link remains available. */ }
   }).catch(function (e) {
     clearHexconvertDownload();
-    $('hexconvert-status').textContent = '转换失败：' + e.message;
+    $('hexconvert-status').textContent = '转换失败（' + file.name + '）：' + e.message;
     restore();
     throw e;
   });

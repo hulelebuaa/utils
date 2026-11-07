@@ -23,7 +23,7 @@ import (
 	"time"
 )
 
-const appVersion = "1.12.9"
+const appVersion = "1.12.10"
 
 //go:embed public/* engine/*.py engine/*.txt
 var assets embed.FS

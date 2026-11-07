@@ -43,7 +43,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 async function waitFor(predicate){const deadline=Date.now()+5000;while(!predicate()){if(Date.now()>deadline)throw new Error('Offline DOM result timeout');await new Promise(r=>setTimeout(r,5));}}
 (async()=>{
  try {
-  for(const file of ['compat.js','theme.js','core.js','extras.js','canid.js','document-core.js','document-html.js','document-local.js','utilities.js','hexview.js','app.js','hexview-ui.js','utilities-ui.js','canid-ui.js','document-ui.js']) w.eval(fs.readFileSync(path.join(root,file),'utf8'));
+  for(const file of ['compat.js','theme.js','core.js','extras.js','canid.js','document-core.js','document-html.js','document-local.js','utilities.js','hexview.js','file-processing.js','app.js','hexview-ui.js','utilities-ui.js','canid-ui.js','document-ui.js']) w.eval(fs.readFileSync(path.join(root,file),'utf8'));
   w.location.hash='#hexview';w.dispatchEvent(new w.Event('hashchange'));assert.equal($('tool-hexview').hidden,false);
   const assertAsciiSelection=()=>assert.deepEqual(Array.from($('hexview-grid').querySelectorAll('[data-offset].selected'),x=>x.dataset.offset),Array.from($('hexview-grid').querySelectorAll('[data-ascii-offset].selected'),x=>x.dataset.asciiOffset));
   click('hexview-example');await tick();assert.equal($('hexview-grid').querySelectorAll('[data-offset]').length,20);assertAsciiSelection();assert.equal($('hexview-grid').querySelectorAll('[data-ascii-offset].selected').length,4);assert.ok($('hexview-output').value.includes('Float32\t1'));
@@ -53,7 +53,7 @@ async function waitFor(predicate){const deadline=Date.now()+5000;while(!predicat
   const hexFixture=Uint8Array.from({length:600},(_,i)=>i%256);
   click('hexview-example');await tick();clipboard='';
   const copyKey=(target,options={})=>{const e=new w.KeyboardEvent('keydown',{key:'c',ctrlKey:true,bubbles:true,cancelable:true,...options});target.dispatchEvent(e);return e;};
-  assert.equal(copyKey($('hexview-grid')).defaultPrevented,true);await tick();assert.equal(clipboard,'00 00 80 3F');assert.equal($('hexview-copy-status').textContent,'已复制 4 字节 HEX');assert.equal($('toast').textContent,'已复制 4 字节 HEX');
+  assert.equal(copyKey($('hexview-grid')).defaultPrevented,true);await tick();assert.equal(clipboard,'00 00 80 3F');assert.equal($('hexview-copy-status').textContent,'');assert.equal($('toast').textContent,'已复制 4 字节 HEX');
   clipboard='';assert.equal(copyKey($('hexview-grid'),{ctrlKey:false,metaKey:true}).defaultPrevented,true);await tick();assert.equal(clipboard,'00 00 80 3F');
   for(const id of ['hexview-input','hexview-query','hexview-start','hexview-output']){clipboard='unchanged';assert.equal(copyKey($(id)).defaultPrevented,false);await tick();assert.equal(clipboard,'unchanged');}
   assert.equal(copyKey($('hexview-grid'),{shiftKey:true}).defaultPrevented,false);
@@ -284,6 +284,23 @@ async function waitFor(predicate){const deadline=Date.now()+5000;while(!predicat
   assert.ok($('float-value-label').textContent.includes('Float64'));
   segmentClick('float-width','32');segmentClick('float-endian','little');
   input('float-input','1');click('float-encode');assert.equal($('float-hex').textContent,'00 00 80 3F');
+  segmentClick('float-mode','batch');select('float-batch-direction','encode');
+  const longBatch = value => (' '.repeat(110)+value+'\n').repeat(10001);
+  input('float-batch-input',longBatch('1')+'\nbad');click('float-batch-convert');
+  assert.match($('float-batch-stats').textContent,/正在分块转换/);
+  await waitFor(() => !$('float-batch-copy').disabled);
+  assert.match($('float-batch-output').value,/错误（第 10003 行）/);
+  assert.match($('float-batch-stats').textContent,/成功 10001 项 · 失败 1 项/);
+  input('float-batch-input',longBatch('2'));click('float-batch-convert');
+  input('float-batch-input','1');click('float-batch-convert');
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal($('float-batch-output').value,'00 00 80 3F');
+  segmentClick('canid-mode','batch');segmentClick('canid-direction','decode');
+  input('canid-batch-input',longBatch('0')+'\nnot-ID');click('canid-batch-convert');
+  assert.match($('canid-batch-stats').textContent,/正在分块转换/);
+  await waitFor(() => !$('canid-batch-copy').disabled);
+  assert.match($('canid-batch-output').value,/\n10003\t/);
+  assert.match($('canid-batch-stats').textContent,/成功 10001 项 · 失败 1 项/);
   // The IE notice must work without the modern application scripts.
   const noticeHTML=fs.readFileSync(path.join(root,'browser-notice.html'),'utf8');
   const noticeScript=fs.readFileSync(path.join(root,'browser-notice.js'),'utf8');
@@ -322,6 +339,15 @@ async function waitFor(predicate){const deadline=Date.now()+5000;while(!predicat
   click('sha-export');await tick();assert.equal(downloads.at(-1).name,'checksums.sha256');assert.equal((await downloads.at(-1).blob.text()).trim().split('\r\n').length,3);
   input('json-input','{"n":18446744073709551615,"s":" a b "}');click('json-format');click('json-reverse');assert.equal($('json-output').value,'{"n":18446744073709551615,"s":" a b "}');click('json-use-output');assert.ok($('json-input').value.includes('18446744073709551615'));
   $('angle-mode').querySelector('[data-value="dms"]').click();select('angle-input-dms-sign','-');input('angle-input-dms-degrees','0');input('angle-input-dms-minutes','30');input('angle-input-dms-seconds','0');click('angle-convert');assert.equal($('angle-degrees').textContent,'-0.5');assert.equal($('angle-input').hidden,true);
+  segmentClick('angle-view','batch');
+  for (const [mode, value, degrees] of [['degrees','90','90'],['dms','-0:30:00','-0.5'],['radians','pi/2','90']]) {
+    segmentClick('angle-mode',mode);
+    input('angle-batch-input',value+'\n\ninvalid');click('angle-batch-convert');
+    const lines = $('angle-batch-output').value.split('\n');
+    assert.equal(lines[1].split('\t')[1],degrees);
+    assert.match(lines[2],/^3\t/);
+    assert.match($('angle-batch-stats').textContent,/成功 1 项 · 失败 1 项/);
+  }
   select('rotation-unit','dms');click('rotation-convert');assert.ok($('rotation-quaternion-output').textContent.includes('0.707106'));click('rotation-example');assert.equal($('rotation-yaw-dms-fields').hidden,true);
   input('time-stamp-input','-0.001');click('time-stamp-convert');assert.equal($('time-date-output').textContent,'1970-01-01 07:59:59.999');
   const documentFixtures=require('./document-fixtures.cjs'),fflate=require('../public/vendor/fflate.js');

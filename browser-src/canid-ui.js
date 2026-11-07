@@ -25,9 +25,7 @@
     el('canid-result-status').textContent = '等待转换';
   }
   function invalidateBatch() {
-    el('canid-batch-output').value = '';
-    el('canid-batch-stats').textContent = '等待批量转换';
-    el('canid-batch-copy').disabled = true; el('canid-batch-download').disabled = true;
+    ui.invalidateLineBatch('canid-batch');
   }
   function updateUI() {
     const decoding = direction === 'decode';
@@ -37,7 +35,7 @@
     el('canid-convert').textContent = decoding ? '解析 CAN ID' : '编码为 CAN ID';
     el('canid-input-heading').textContent = decoding ? 'CAN ID → 字段' : '字段 → CAN ID';
     el('canid-batch-input').placeholder = decoding ? (base() === 16 ? '0x00000000\n0x0840C123\n0x1FFFFFFF' : base() === 10 ? '0\n138461475\n536870911' : '0b0\n0b1000010000001100000100100011\n0b11111111111111111111111111111') : '291, 0, 1, 2, 00\n0x123, 1, 0x3F, 0, 01\n16383, 1, 63, 63, 11';
-    el('canid-batch-help').textContent = decoding ? '每行一个 CAN ID；无前缀时使用所选进制，0x / 0b 前缀优先。忽略空行；最多 10000 项、1 Mi 字符。' : '每行 5 列，依次为 PF, AF, SA, DA, 分包标识；用逗号、Tab 或空格分隔，无表头。前四列默认十进制，也可用 0x / 0b；分包填写 00 / 01 / 10 / 11（也接受 0–3）。最多 10000 项、1 Mi 字符。';
+    el('canid-batch-help').textContent = decoding ? '每行一个 CAN ID；无前缀时使用所选进制，0x / 0b 前缀优先。忽略空行；大量输入会自动分块转换。' : '每行 5 列，依次为 PF, AF, SA, DA, 分包标识；用逗号、Tab 或空格分隔，无表头。前四列默认十进制，也可用 0x / 0b；分包填写 00 / 01 / 10 / 11（也接受 0–3）。大量输入会自动分块转换。';
   }
   function showResult(value) {
     result = value;
@@ -68,18 +66,15 @@
     showResult(direction === 'decode' ? CAN.decode(el('canid-input').value,base()) : CAN.encode(Object.fromEntries(CAN.fields.map(field => [field.key,el('canid-' + field.key).value]))));
   }
   function convertBatch() {
-    invalidateBatch();
-    const rows = CAN.batch(el('canid-batch-input').value,{direction,base:base()});
-    const header = ['原始行号','CAN ID (HEX)','CAN ID (DEC)','PF','AF','SA','DA','分包标识 (BIN)','应答含义','分包含义','错误'];
-    const lines = rows.map(row => {
-      if (row.error) return [row.line,...Array(9).fill(''),row.error].join('\t');
-      const r = row.result;
-      return [row.line,r.hex,r.decimal,r.pf,r.af,r.sa,r.da,r.packet.toString(2).padStart(2,'0'),CAN.ackLabels[r.af],CAN.packetLabels[r.packet],''].join('\t');
-    });
-    el('canid-batch-output').value = [header.join('\t'),...lines].join('\n');
-    const failed = rows.filter(row => row.error).length;
-    el('canid-batch-stats').textContent = `共 ${rows.length} 项 · 成功 ${rows.length - failed} 项 · 失败 ${failed} 项 · 保留原始行号`;
-    el('canid-batch-copy').disabled = false; el('canid-batch-download').disabled = false;
+    var options = {direction:direction, base:base()};
+    var header = ['原始行号','CAN ID (HEX)','CAN ID (DEC)','PF','AF','SA','DA','分包标识 (BIN)','应答含义','分包含义','错误'];
+    return ui.runLineBatch('canid-batch', function (chunk) {
+      return CAN.batch(chunk, options);
+    }, function (row, line) {
+      if (row.error) return [line, '', '', '', '', '', '', '', '', '', row.error].join('\t');
+      var r = row.result;
+      return [line,r.hex,r.decimal,r.pf,r.af,r.sa,r.da,r.packet.toString(2).padStart(2,'0'),CAN.ackLabels[r.af],CAN.packetLabels[r.packet],''].join('\t');
+    }, header.join('\t'));
   }
   segment('canid-mode',value => { mode = value; updateUI(); });
   segment('canid-direction',value => { direction = value; invalidateSingle(); invalidateBatch(); updateUI(); });
@@ -108,9 +103,9 @@
   });
   on('canid-batch-input','input',invalidateBatch);
   on('canid-batch-convert','click',convertBatch);
-  on('canid-batch-input','keydown',event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); convertBatch(); } });
+  on('canid-batch-input','keydown',event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); return convertBatch(); } });
   on('canid-batch-clear','click',() => { el('canid-batch-input').value = ''; invalidateBatch(); });
-  on('canid-batch-example','click',() => { el('canid-batch-input').value = el('canid-batch-input').placeholder; convertBatch(); });
+  on('canid-batch-example','click',() => { el('canid-batch-input').value = el('canid-batch-input').placeholder; return convertBatch(); });
   on('canid-batch-download','click',() => {
     if (!el('canid-batch-output').value) throw new Error('请先完成批量转换。');
     ui.download('\uFEFF' + el('canid-batch-output').value + '\n',`canid-29bit-${direction}.tsv`,'text/tab-separated-values;charset=utf-8');

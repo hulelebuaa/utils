@@ -12,7 +12,7 @@ for(const file of ['browser-src/app.js','public/app.js']){
  });
  test(file+': conversion retains a real download after blocked automatic clicks, cleans stale output and restores controls on failure',async()=>{
   const handlers={},nodes={},urls=new Map(),revoked=[];let id=0,fail=false;
-  for(const name of ['hexconvert-run','hexconvert-file','hexconvert-direction','hexconvert-download','hexconvert-status'])nodes[name]={disabled:false,hidden:true,textContent:'',removeAttribute(name){delete this[name];}};
+  for(const name of ['hexconvert-run','hexconvert-file','hexconvert-direction','hexconvert-download','hexconvert-status','hexconvert-filename'])nodes[name]={disabled:false,hidden:true,textContent:'',removeAttribute(name){delete this[name];}};
   nodes['hexconvert-download'].cloneNode=function(){return {...this};};nodes['hexconvert-download'].parentNode={replaceChild(next){nodes['hexconvert-download']=next;}};
   nodes['hexconvert-file'].files=[{name:'sample.bin'}];nodes['hexconvert-direction'].value='to-hex';
   nodes['hexconvert-download'].click=()=>{assert.equal(nodes['hexconvert-run'].disabled,false,'completion must restore controls before exposing the download');assert.ok(nodes['hexconvert-download'].href);throw Error('automatic download blocked');};
@@ -20,7 +20,7 @@ for(const file of ['browser-src/app.js','public/app.js']){
   vm.runInNewContext(source.slice(source.indexOf('var hexconvertURL = null;')),ctx);
   await handlers['hexconvert-runclick']();
   let link=nodes['hexconvert-download'];assert.equal(link.hidden,false);assert.equal(link.download,'sample.hex');assert.equal(await urls.get(link.href).text(),'00 01 FF');assert.match(nodes['hexconvert-status'].textContent,/文件已生成/);assert.equal(nodes['hexconvert-run'].disabled,false);
-  const first=link.href;handlers['hexconvert-filechange']();assert.equal(link.hidden,true);assert.equal(link.href,undefined);assert.deepEqual(revoked,[first]);
+  const first=link.href;handlers['hexconvert-filechange']();assert.equal(link.hidden,true);assert.equal(link.href,undefined);assert.deepEqual(revoked,[first]);assert.equal(nodes['hexconvert-filename'].textContent,'sample.bin');
   nodes['hexconvert-direction'].value='to-bin';await handlers['hexconvert-runclick']();link=nodes['hexconvert-download'];assert.equal(link.download,'sample.bin');
   fail=true;await assert.rejects(handlers['hexconvert-runclick'](),/read failed/);assert.equal(link.hidden,true);assert.equal(link.href,undefined);assert.equal(nodes['hexconvert-run'].disabled,false);assert.equal(nodes['hexconvert-file'].disabled,false);assert.match(nodes['hexconvert-status'].textContent,/转换失败/);
  });
