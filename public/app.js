@@ -87,25 +87,37 @@ function textValue(value) {
   return Object.is(value, -0) ? '-0' : String(value);
 }
 function download(content, name, type = 'application/octet-stream') {
-  var blob = new Blob([content], {type:type});
-  var url = URL.createObjectURL(blob), a = document.createElement('a');
+  var blob = new Blob([content], {
+    type: type
+  });
+  var url = URL.createObjectURL(blob),
+    a = document.createElement('a');
   a.href = url;
   a.download = name;
   a.style.display = 'none';
   // Firefox 52 ignores clicks on download links detached from the document.
   document.body.appendChild(a);
-  try { a.click(); }
-  finally {
-    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 60000);
+  try {
+    a.click();
+  } finally {
+    setTimeout(function () {
+      a.remove();
+      URL.revokeObjectURL(url);
+    }, 60000);
   }
 }
 function copy(value) {
   if (!value || value === '—') throw new Error('暂无可复制的结果。');
-  function copied() { toast('已复制到剪贴板'); }
+  function copied() {
+    toast('已复制到剪贴板');
+  }
   if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(value).then(copied);
-  var active = document.activeElement, selection = window.getSelection ? window.getSelection() : null, ranges = [];
+  var active = document.activeElement,
+    selection = window.getSelection ? window.getSelection() : null,
+    ranges = [];
   if (selection) for (var i = 0; i < selection.rangeCount; i++) ranges.push(selection.getRangeAt(i).cloneRange());
-  var area = document.createElement('textarea'), ok;
+  var area = document.createElement('textarea'),
+    ok;
   area.value = value;
   area.style.cssText = 'position:fixed;left:-9999px;top:0;';
   document.body.appendChild(area);
@@ -117,7 +129,10 @@ function copy(value) {
   } finally {
     area.remove();
     if (active && typeof active.focus === 'function') active.focus();
-    if (selection) { selection.removeAllRanges(); for (var j = 0; j < ranges.length; j++) selection.addRange(ranges[j]); }
+    if (selection) {
+      selection.removeAllRanges();
+      for (var j = 0; j < ranges.length; j++) selection.addRange(ranges[j]);
+    }
   }
   if (!ok) throw new Error('复制失败，请手动选择结果复制。');
   copied();
@@ -127,14 +142,14 @@ document.addEventListener('click', e => {
   var button = e.target.closest('[data-copy]');
   if (button) safely(() => {
     var target;
-    return _regeneratorAsync(function (_context3) {
-      while (1) switch (_context3.n) {
+    return _regeneratorAsync(function (_context2) {
+      while (1) switch (_context2.n) {
         case 0:
           target = $(button.dataset.copy);
-          _context3.n = 1;
+          _context2.n = 1;
           return _awaitAsyncGenerator(copy('value' in target ? target.value : target.textContent));
         case 1:
-          return _context3.a(2);
+          return _context2.a(2);
       }
     }, null, null, null, Promise);
   })();
@@ -154,10 +169,15 @@ function runLineBatch(prefix, convertChunk, formatRow, header) {
   var input = $(prefix + '-input').value;
   var breaks = /\r\n|\r|\n/g;
   var parts = header ? [header] : [];
-  var position = 0, lineOffset = 0, count = 0, failed = 0;
+  var position = 0,
+    lineOffset = 0,
+    count = 0,
+    failed = 0;
   function step() {
     if (revision !== lineBatchRevisions[prefix]) return;
-    var end = input.length, next = input.length, lineCount = 0;
+    var end = input.length,
+      next = input.length,
+      lineCount = 0;
     for (var i = 0; i < 512; i++) {
       var match = breaks.exec(input);
       if (!match) break;
@@ -181,7 +201,9 @@ function runLineBatch(prefix, convertChunk, formatRow, header) {
     position = next;
     if (position < input.length) {
       $(prefix + '-stats').textContent = '正在分块转换 ' + Math.floor(position / input.length * 100) + '%';
-      return new Promise(function (resolve) { setTimeout(resolve, 0); }).then(step);
+      return new Promise(function (resolve) {
+        setTimeout(resolve, 0);
+      }).then(step);
     }
     if (!count) throw new Error('请每行输入一项待转换数据。');
     $(prefix + '-output').value = parts.join('\n');
@@ -191,7 +213,14 @@ function runLineBatch(prefix, convertChunk, formatRow, header) {
   }
   return step();
 }
-window.DevUI = {safely,copy,download,toast,runLineBatch,invalidateLineBatch};
+window.DevUI = {
+  safely,
+  copy,
+  download,
+  toast,
+  runLineBatch,
+  invalidateLineBatch
+};
 $('error-banner').querySelector('button').addEventListener('click', clearError);
 var pageMeta = {
   hexview: ['HEX 报文查看器', 'HEX & ASCII', 'BYTES & INTERPRETATION', '按偏移查看字节，选择字段，解释整数、浮点数与文本。', 'hexview'],
@@ -361,7 +390,8 @@ function floatBatchUI() {
   invalidateFloatBatch();
 }
 function convertFloatBatch() {
-  var settings = floatSettings(), direction = $('float-batch-direction').value;
+  var settings = floatSettings(),
+    direction = $('float-batch-direction').value;
   return runLineBatch('float-batch', function (chunk) {
     return C.floatBatch(chunk, settings.width, settings.little, direction);
   }, function (row, line) {
@@ -394,18 +424,18 @@ on('float-batch-clear', 'click', () => {
   invalidateFloatBatch();
 });
 on('float-batch-example', 'click', () => {
-  var _floatSettings6 = floatSettings(),
-    width = _floatSettings6.width,
-    little = _floatSettings6.little,
+  var _floatSettings5 = floatSettings(),
+    width = _floatSettings5.width,
+    little = _floatSettings5.little,
     values = ['1', '-0.125', '3.1415926', '-0', '1e-40', 'Infinity', 'NaN'];
   $('float-batch-input').value = ($('float-batch-direction').value === 'decode' ? values.map(value => C.bytesHex(C.floatEncode(value, width, little))) : values).join('\n');
   return convertFloatBatch();
 });
 on('float-batch-download', 'click', () => {
   if (!$('float-batch-output').value) throw new Error('请先完成批量转换。');
-  var _floatSettings7 = floatSettings(),
-    width = _floatSettings7.width,
-    little = _floatSettings7.little;
+  var _floatSettings6 = floatSettings(),
+    width = _floatSettings6.width,
+    little = _floatSettings6.little;
   download($('float-batch-output').value + '\n', `float${width}-${little ? 'le' : 'be'}-${$('float-batch-direction').value}.txt`, 'text/plain;charset=utf-8');
 });
 on('float-encode', 'click', encodeFloat);
@@ -524,7 +554,7 @@ function runFileJob(file, mode, p, onProgress) {
       return DevFileProcessing(file, mode, p, onProgress, true);
     });
   }
-  if (typeof Worker !== 'function' || (typeof location !== 'undefined' && location.protocol === 'file:')) return localJob();
+  if (typeof Worker !== 'function' || typeof location !== 'undefined' && location.protocol === 'file:') return localJob();
   return new Promise(function (resolve, reject) {
     var worker;
     function fallback() {
@@ -540,12 +570,17 @@ function runFileJob(file, mode, p, onProgress) {
           return;
         }
         worker.terminate();
-        if (data.error) reject(Error(data.error));
-        else resolve(data);
+        if (data.error) reject(Error(data.error));else resolve(data);
       };
       worker.onerror = fallback;
-      worker.postMessage({file:file, mode:mode, p:p});
-    } catch (_) { fallback(); }
+      worker.postMessage({
+        file: file,
+        mode: mode,
+        p: p
+      });
+    } catch (_) {
+      fallback();
+    }
   });
 }
 function calculateCRCFile({
@@ -553,71 +588,74 @@ function calculateCRCFile({
   mode
 }) {
   var revision, p, data, _t2;
-  return _regeneratorAsync(function (_context4) {
-    while (1) switch (_context4.p = _context4.n) {
+  return _regeneratorAsync(function (_context3) {
+    while (1) switch (_context3.p = _context3.n) {
       case 0:
         revision = ++crcFileRevision, p = readConfig('crc');
         $('crc-results').textContent = '正在分块计算文件';
         $('checksum-results').replaceChildren();
-        _context4.p = 1;
-        _context4.n = 2;
+        _context3.p = 1;
+        _context3.n = 2;
         return _awaitAsyncGenerator(runFileJob(file, mode, p, progress => {
           if (revision === crcFileRevision) $('crc-file-status').textContent = '正在计算 ' + Math.round(progress * 100) + '%';
         }));
       case 2:
-        data = _context4.v;
+        data = _context3.v;
         if (!(revision !== crcFileRevision)) {
-          _context4.n = 3;
+          _context3.n = 3;
           break;
         }
-        return _context4.a(2);
+        return _context3.a(2);
       case 3:
         showCRC(data.crc, data.sums, data.count, p);
         $('crc-file-status').textContent = '已计算：' + file.name + '（' + (mode === 'crc-binary' ? '二进制原始字节' : 'HEX 文本解析字节') + '，分块读取）';
-        _context4.n = 6;
+        _context3.n = 6;
         break;
       case 4:
-        _context4.p = 4;
-        _t2 = _context4.v;
+        _context3.p = 4;
+        _t2 = _context3.v;
         if (!(revision !== crcFileRevision)) {
-          _context4.n = 5;
+          _context3.n = 5;
           break;
         }
-        return _context4.a(2);
+        return _context3.a(2);
       case 5:
         $('crc-results').textContent = '文件导入失败';
         $('crc-file-status').textContent = _t2.message;
         throw _t2;
       case 6:
-        return _context4.a(2);
+        return _context3.a(2);
     }
   }, null, null, [[1, 4]], Promise);
 }
 function bindCRCFile(id, mode) {
   on(id, 'change', () => {
     var file, imported;
-    return _regeneratorAsync(function (_context5) {
-      while (1) switch (_context5.p = _context5.n) {
+    return _regeneratorAsync(function (_context4) {
+      while (1) switch (_context4.p = _context4.n) {
         case 0:
           file = $(id).files[0];
           if (file) {
-            _context5.n = 1;
+            _context4.n = 1;
             break;
           }
-          return _context5.a(2);
+          return _context4.a(2);
         case 1:
-          imported = {file,mode};
+          imported = {
+            file,
+            mode
+          };
           crcImportedFile = imported;
           $('crc-input').value = '';
-          _context5.p = 2;
-          _context5.n = 3;
+          _context4.p = 2;
+          _context4.n = 3;
           return _awaitAsyncGenerator(calculateCRCFile(imported));
         case 3:
-          _context5.p = 3;
+          _context4.p = 3;
           $(id).value = '';
-          return _context5.f(3);
+          return _context4.f(3);
         case 4:
-          return _context5.a(2);
+          return _context4.a(2);
       }
     }, null, null, [[2,, 3, 4]], Promise);
   });
@@ -865,66 +903,66 @@ function renderBase64() {
 on('b64-view', 'change', renderBase64);
 on('b64-convert', 'click', () => {
   var revision, direction, source, url, file, limit, button, bytes, input, _t3, _t4, _t5, _t6;
-  return _regeneratorAsync(function (_context6) {
-    while (1) switch (_context6.p = _context6.n) {
+  return _regeneratorAsync(function (_context5) {
+    while (1) switch (_context5.p = _context5.n) {
       case 0:
         invalidateBase64();
         revision = b64Revision;
         direction = getSegment('b64-direction'), source = $('b64-source').value, url = $('b64-url').checked;
         file = $('b64-file').files[0];
         if (!(source === 'file' && !file)) {
-          _context6.n = 1;
+          _context5.n = 1;
           break;
         }
         throw new Error('请先选择文件。');
       case 1:
         limit = 32 * 1024 * 1024;
         if (!(source === 'file' && file.size > limit)) {
-          _context6.n = 2;
+          _context5.n = 2;
           break;
         }
         throw new Error('Base64 文件最大支持 32 MiB。');
       case 2:
         if (!(source !== 'file' && $('b64-input').value.length > limit)) {
-          _context6.n = 3;
+          _context5.n = 3;
           break;
         }
         throw new Error('Base64 输入最大支持 32 MiB 字符。');
       case 3:
         button = $('b64-convert');
         button.disabled = true;
-        _context6.p = 4;
+        _context5.p = 4;
         if (!(direction === 'encode')) {
-          _context6.n = 10;
+          _context5.n = 10;
           break;
         }
         if (!(source === 'file')) {
-          _context6.n = 6;
+          _context5.n = 6;
           break;
         }
         _t4 = Uint8Array;
-        _context6.n = 5;
+        _context5.n = 5;
         return _awaitAsyncGenerator(file.arrayBuffer());
       case 5:
-        _t5 = _context6.v;
+        _t5 = _context5.v;
         _t3 = new _t4(_t5);
-        _context6.n = 7;
+        _context5.n = 7;
         break;
       case 6:
         _t3 = source === 'hex' ? C.parseHex($('b64-input').value) : encoder.encode($('b64-input').value);
       case 7:
         bytes = _t3;
         if (!(bytes.length > limit)) {
-          _context6.n = 8;
+          _context5.n = 8;
           break;
         }
         throw new Error('编码数据最大支持 32 MiB。');
       case 8:
         if (!(revision !== b64Revision)) {
-          _context6.n = 9;
+          _context5.n = 9;
           break;
         }
-        return _context6.a(2);
+        return _context5.a(2);
       case 9:
         b64Result = {
           direction,
@@ -932,28 +970,28 @@ on('b64-convert', 'click', () => {
           inputLength: bytes.length,
           name: (file && source === 'file' ? file.name : 'encoded') + '.base64.txt'
         };
-        _context6.n = 15;
+        _context5.n = 15;
         break;
       case 10:
         if (!(source === 'file')) {
-          _context6.n = 12;
+          _context5.n = 12;
           break;
         }
-        _context6.n = 11;
+        _context5.n = 11;
         return _awaitAsyncGenerator(file.text());
       case 11:
-        _t6 = _context6.v;
-        _context6.n = 13;
+        _t6 = _context5.v;
+        _context5.n = 13;
         break;
       case 12:
         _t6 = $('b64-input').value;
       case 13:
         input = _t6;
         if (!(revision !== b64Revision)) {
-          _context6.n = 14;
+          _context5.n = 14;
           break;
         }
-        return _context6.a(2);
+        return _context5.a(2);
       case 14:
         b64Result = {
           direction,
@@ -964,11 +1002,11 @@ on('b64-convert', 'click', () => {
       case 15:
         renderBase64();
       case 16:
-        _context6.p = 16;
+        _context5.p = 16;
         button.disabled = false;
-        return _context6.f(16);
+        return _context5.f(16);
       case 17:
-        return _context6.a(2);
+        return _context5.a(2);
     }
   }, null, null, [[4,, 16, 17]], Promise);
 });
@@ -1094,43 +1132,43 @@ on('json-clear', 'click', () => {
 });
 on('json-file', 'change', () => {
   var file, revision, input;
-  return _regeneratorAsync(function (_context7) {
-    while (1) switch (_context7.p = _context7.n) {
+  return _regeneratorAsync(function (_context6) {
+    while (1) switch (_context6.p = _context6.n) {
       case 0:
         file = $('json-file').files[0];
         if (file) {
-          _context7.n = 1;
+          _context6.n = 1;
           break;
         }
-        return _context7.a(2);
+        return _context6.a(2);
       case 1:
         invalidateJSON();
         revision = jsonRevision;
-        _context7.p = 2;
+        _context6.p = 2;
         if (!(file.size > 2 * 1024 * 1024)) {
-          _context7.n = 3;
+          _context6.n = 3;
           break;
         }
         throw new Error('JSON 文件最大支持 2 MiB。');
       case 3:
-        _context7.n = 4;
+        _context6.n = 4;
         return _awaitAsyncGenerator(file.text());
       case 4:
-        input = _context7.v;
+        input = _context6.v;
         if (!(revision !== jsonRevision)) {
-          _context7.n = 5;
+          _context6.n = 5;
           break;
         }
-        return _context7.a(2);
+        return _context6.a(2);
       case 5:
         $('json-input').value = input.replace(/^\uFEFF/, '');
         convertJSON(false);
       case 6:
-        _context7.p = 6;
+        _context6.p = 6;
         $('json-file').value = '';
-        return _context7.f(6);
+        return _context6.f(6);
       case 7:
-        return _context7.a(2);
+        return _context6.a(2);
     }
   }, null, null, [[2,, 6, 7]], Promise);
 });
@@ -1291,8 +1329,7 @@ segment('angle-mode', () => {
   }
   invalidateAngle();
   updateAngleBatchMode();
-  if (getSegment('angle-view') === 'batch') $('angle-batch-input').focus();
-  else $(mode === 'dms' ? 'angle-input-dms-degrees' : 'angle-input').focus();
+  if (getSegment('angle-view') === 'batch') $('angle-batch-input').focus();else $(mode === 'dms' ? 'angle-input-dms-degrees' : 'angle-input').focus();
 });
 $('angle-examples').addEventListener('click', safely(e => {
   var button = e.target.closest('[data-angle-example]');
@@ -1312,9 +1349,12 @@ on('angle-input-dms-fields', 'keydown', e => {
   if (e.key === 'Enter') convertAngle();
 });
 function updateAngleBatchMode() {
-  var mode = getSegment('angle-mode'), meta = angleModes[mode];
+  var mode = getSegment('angle-mode'),
+    meta = angleModes[mode];
   $('angle-batch-label').textContent = meta.label + '（每行一项）';
-  $('angle-batch-input').placeholder = meta.examples.map(function (example) { return example[0]; }).join('\n');
+  $('angle-batch-input').placeholder = meta.examples.map(function (example) {
+    return example[0];
+  }).join('\n');
   invalidateLineBatch('angle-batch');
 }
 function convertAngleBatch() {
@@ -1323,8 +1363,17 @@ function convertAngleBatch() {
     var rows = [];
     chunk.split(/\r\n|\r|\n/).forEach(function (line, index) {
       if (!line.trim()) return;
-      try { rows.push({line:index + 1, result:C.convertAngle(line, mode)}); }
-      catch (e) { rows.push({line:index + 1, error:e.message}); }
+      try {
+        rows.push({
+          line: index + 1,
+          result: C.convertAngle(line, mode)
+        });
+      } catch (e) {
+        rows.push({
+          line: index + 1,
+          error: e.message
+        });
+      }
     });
     return rows;
   }, function (row, line) {
@@ -1339,7 +1388,9 @@ segment('angle-view', function () {
   $('angle-batch').hidden = !batch;
   if (batch) $('angle-batch-input').focus();
 });
-on('angle-batch-input', 'input', function () { invalidateLineBatch('angle-batch'); });
+on('angle-batch-input', 'input', function () {
+  invalidateLineBatch('angle-batch');
+});
 on('angle-batch-input', 'keydown', function (event) {
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();
@@ -1357,7 +1408,7 @@ on('angle-batch-clear', 'click', function () {
 });
 on('angle-batch-download', 'click', function () {
   var output = $('angle-batch-output').value;
-  if (output) download('\uFEFF' + output + '\n', 'angles.tsv', 'text/tab-separated-values;charset=utf-8');
+  if (output) download("\uFEFF" + output + '\n', 'angles.tsv', 'text/tab-separated-values;charset=utf-8');
 });
 updateAngleBatchMode();
 var rotationAngleFields = [['rotation-roll', 'Roll', 0], ['rotation-pitch', 'Pitch', 0], ['rotation-yaw', 'Yaw', 90], ['rotation-axis-angle', '轴角', 90]];
@@ -1590,8 +1641,11 @@ function invalidateRegex() {
   regexOutputAction = null;
 }
 // Keep the built-in date example usable on engines without named groups.
-try { new RegExp('(?<year>\\d{4})'); }
-catch (_) { regexPresets.date.pattern = '\\b(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])\\b'; }
+try {
+  new RegExp('(?<year>\\d{4})');
+} catch (_) {
+  regexPresets.date.pattern = '\\b(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])\\b';
+}
 function regexUI() {
   invalidateRegex();
   var action = $('regex-action').value;
@@ -2131,18 +2185,23 @@ function clearHexconvertDownload() {
   hexconvertURL = null;
 }
 on('hexconvert-file', 'change', function () {
-  var file = $('hexconvert-file').files[0], filename = $('hexconvert-filename');
+  var file = $('hexconvert-file').files[0],
+    filename = $('hexconvert-filename');
   filename.textContent = file ? file.name : '未选择文件';
   filename.title = file ? file.name : '';
   clearHexconvertDownload();
   $('hexconvert-status').textContent = '';
 });
-on('hexconvert-direction', 'change', function () { clearHexconvertDownload(); $('hexconvert-status').textContent = ''; });
+on('hexconvert-direction', 'change', function () {
+  clearHexconvertDownload();
+  $('hexconvert-status').textContent = '';
+});
 window.addEventListener('pagehide', clearHexconvertDownload);
 on('hexconvert-run', 'click', function () {
   var file = $('hexconvert-file').files[0];
   if (!file) throw Error('请先选择文件。');
-  var mode = $('hexconvert-direction').value, button = $('hexconvert-run');
+  var mode = $('hexconvert-direction').value,
+    button = $('hexconvert-run');
   clearHexconvertDownload();
   button.disabled = true;
   $('hexconvert-file').disabled = true;
@@ -2158,7 +2217,8 @@ on('hexconvert-run', 'click', function () {
       $('hexconvert-status').textContent = '正在转换 ' + Math.round(progress * 100) + '%';
     });
   }).then(function (result) {
-    var previous = $('hexconvert-download'), link = previous.cloneNode(false);
+    var previous = $('hexconvert-download'),
+      link = previous.cloneNode(false);
     link.textContent = previous.textContent;
     previous.parentNode.replaceChild(link, previous);
     hexconvertURL = URL.createObjectURL(result.blob);
@@ -2168,7 +2228,9 @@ on('hexconvert-run', 'click', function () {
     restore();
     $('hexconvert-status').textContent = '转换完成，文件已生成 · ' + result.count + ' 字节。若未自动下载，请点击“下载转换文件”。';
     // This persistent, attached link also allows a direct user-initiated retry.
-    try { link.click(); } catch (_) { /* The visible link remains available. */ }
+    try {
+      link.click();
+    } catch (_) {/* The visible link remains available. */}
   }).catch(function (e) {
     clearHexconvertDownload();
     $('hexconvert-status').textContent = '转换失败（' + file.name + '）：' + e.message;

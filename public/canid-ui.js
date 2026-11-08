@@ -123,14 +123,17 @@ function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length)
     showResult(direction === 'decode' ? CAN.decode(el('canid-input').value, base()) : CAN.encode(Object.fromEntries(CAN.fields.map(field => [field.key, el('canid-' + field.key).value]))));
   }
   function convertBatch() {
-    var options = {direction:direction, base:base()};
-    var header = ['原始行号','CAN ID (HEX)','CAN ID (DEC)','PF','AF','SA','DA','分包标识 (BIN)','应答含义','分包含义','错误'];
+    var options = {
+      direction: direction,
+      base: base()
+    };
+    var header = ['原始行号', 'CAN ID (HEX)', 'CAN ID (DEC)', 'PF', 'AF', 'SA', 'DA', '分包标识 (BIN)', '应答含义', '分包含义', '错误'];
     return ui.runLineBatch('canid-batch', function (chunk) {
       return CAN.batch(chunk, options);
     }, function (row, line) {
       if (row.error) return [line, '', '', '', '', '', '', '', '', '', row.error].join('\t');
       var r = row.result;
-      return [line,r.hex,r.decimal,r.pf,r.af,r.sa,r.da,r.packet.toString(2).padStart(2,'0'),CAN.ackLabels[r.af],CAN.packetLabels[r.packet],''].join('\t');
+      return [line, r.hex, r.decimal, r.pf, r.af, r.sa, r.da, r.packet.toString(2).padStart(2, '0'), CAN.ackLabels[r.af], CAN.packetLabels[r.packet], ''].join('\t');
     }, header.join('\t'));
   }
   segment('canid-mode', value => {
