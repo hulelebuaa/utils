@@ -351,3 +351,7 @@ Windows 10/11 x64 完整离线 OCR 版使用 `release/DevBench-1.12.9-windows-of
 - 角度与弧度新增批量模式，支持十进制度、度分秒和弧度输入，结果可复制或下载 TSV。
 
 Windows 10/11 x64 完整离线 OCR 版可使用 `release/DevBench-1.12.10-windows-offline-update.zip` 升级，只需替换 `DevBench.exe`。
+
+## v1.12.11 · 旧浏览器界面兼容
+
+修复提示条居中计算和旧浏览器字重回退。Windows 10/11 x64 完整离线 OCR 版使用 `release/DevBench-1.12.11-windows-offline-update.zip`，仅替换主程序，保留引擎、Python、模型和配置。Firefox 52 / Chrome 84 的 Windows 实机功能与布局验收仍待完成。

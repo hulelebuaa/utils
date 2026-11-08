@@ -28,3 +28,17 @@ test('all gap declarations have matching legacy Grid aliases, including responsi
     }
   }
 });
+test('legacy browsers receive valid font weights and centered overlays at each sidebar breakpoint',()=>{
+  const css=fs.readFileSync('public/style.css','utf8');
+  for(const [weight,fallback] of [['550','600'],['650','700'],['680','700'],['750','700']]) {
+    const declarations=css.match(new RegExp('font-weight:\\s*'+weight+';', 'g')) || [];
+    assert.ok(declarations.length);
+    assert.equal((css.match(new RegExp('font-weight:\\s*'+fallback+';\\s*font-weight:\\s*'+weight+';', 'g')) || []).length,declarations.length);
+  }
+  for(const [width,half] of [['244','122'],['224','112'],['0','0']])
+    assert.match(css,new RegExp('--sidebar-width:\\s*'+width+'px;\\s*--sidebar-half:\\s*'+half+'px;'));
+  for(const selector of ['#error-banner','#toast']) {
+    const rule=css.match(new RegExp(selector.replace('#','\\#')+'\\s*\\{([^}]*)\\}'));
+    assert.ok(rule);assert.match(rule[1],/left:\s*calc\(50% \+ var\(--sidebar-half\)\)/);
+  }
+});
